@@ -117,8 +117,16 @@ function recordResultLabel(result: string): string {
   return "진행 종료";
 }
 
-export async function ConnectedRecordsView() {
+/**
+ * 이전 버전(v1) 운동 기록.
+ * embedded는 /records 화면 아래 '이전 버전 기록'에 붙일 때 쓴다. 제목·하단 고정 버튼 없이 내용만 보여 준다.
+ */
+export async function ConnectedRecordsView({ embedded = false }: { embedded?: boolean } = {}) {
   const result = await loadRecords();
+  if (embedded) {
+    if (result.state === "signed-out") return <p className="hm-helper">로그인하면 이전 버전 기록도 함께 보여 드려요.</p>;
+    if (result.state === "error") return <p className="hm-helper" role="alert">이전 버전 기록을 불러오지 못했어요.</p>;
+  }
   if (result.state === "signed-out") {
     return <>
       <PageIntro eyebrow="MY CABINET" title="나의 운동 기록" description="로그인하면 저장된 운동과 보석을 확인할 수 있어요." />
@@ -137,8 +145,8 @@ export async function ConnectedRecordsView() {
   const { records, gems, stats, tendency } = result.data;
   const knownGems = new Map<string, GemState>(gemStates.map((gem) => [gem.state, gem.state]));
   return <>
-    <PageIntro eyebrow="MY CABINET" title="쌓여가는 나의 보석들" description="저장된 운동 기록과 보석을 확인해요." />
-    <p><Link className="hm-text-link" href="/workout?connected=1">진행 중인 운동 이어가기</Link></p>
+    {!embedded && <PageIntro eyebrow="MY CABINET" title="쌓여가는 나의 보석들" description="저장된 운동 기록과 보석을 확인해요." />}
+    {!embedded && <p><Link className="hm-text-link" href="/workout?connected=1">진행 중인 운동 이어가기</Link></p>}
     <div className="hm-stat-grid hm-records-stats">
       <Card><strong>{stats.current_streak_days ?? "—"}일</strong><p>연속 운동일</p></Card>
       <Card><strong>{stats.completed_sessions ?? "—"}회</strong><p>완료한 운동</p></Card>
@@ -183,6 +191,6 @@ export async function ConnectedRecordsView() {
       </div>}
     </Card>
     <p className="hm-helper">통계 계산 기준이 아직 정해지지 않은 항목은 표시하지 않습니다.</p>
-    <ActionBar><ActionLink href="/survey">새 사전조사 시작하기</ActionLink></ActionBar>
+    {!embedded && <ActionBar><ActionLink href="/survey">새 사전조사 시작하기</ActionLink></ActionBar>}
   </>;
 }

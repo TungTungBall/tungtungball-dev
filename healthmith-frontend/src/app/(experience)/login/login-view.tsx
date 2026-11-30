@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useFormStatus } from "react-dom";
 import { signInWithGoogle, signOut } from "@/app/auth/actions";
-import { ArrowLeft, ArrowUpRight, LoaderCircle, ShieldCheck, Sparkles } from "lucide-react";
+import { ArrowLeft, LoaderCircle, ShieldCheck, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Gem } from "@/components/healthmith/gem";
 import { PageIntro } from "@/components/healthmith/ui";
@@ -53,7 +53,7 @@ export function LoginView({ initialState: state, configured, signedIn, nextPath 
         <strong>{message.title}</strong><p>{message.description}</p>
       </div>}
       {signedIn ? <>
-        <Link className="hm-text-link" href={nextPath}>사전조사로 계속하기<ArrowUpRight size={14} aria-hidden="true" /></Link>
+        <Link className="hm-action" href={nextPath}>{nextPath === "/" ? "홈으로 가기" : "이어서 하기"}</Link>
         <form action={signOut}><Button variant="ghost" type="submit">로그아웃</Button></form>
       </> : <form action={signInWithGoogle}>
         <input type="hidden" name="next" value={nextPath} />
@@ -64,6 +64,5 @@ export function LoginView({ initialState: state, configured, signedIn, nextPath 
     </section>
 
     <div className="hm-login-reassurance"><ShieldCheck size={17} aria-hidden="true" /><p>별도의 비밀번호 입력 없이<br />Google 계정으로 시작하는 방식이에요.</p></div>
-    <Link className="hm-text-link hm-login-explore" href="/design">먼저 화면 둘러보기<ArrowUpRight size={14} aria-hidden="true" /></Link>
   </div>;
 }

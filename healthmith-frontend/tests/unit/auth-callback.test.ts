@@ -21,7 +21,7 @@ describe("Google OAuth callback", () => {
     const response = await GET(new Request("http://untrusted-host.test/auth/callback?code=synthetic-code&next=%2F%2Fevil.example"));
     expect(mocked.exchange).toHaveBeenCalledWith("synthetic-code");
     expect(mocked.claims).toHaveBeenCalledOnce();
-    expect(response.headers.get("location")).toBe("http://localhost:3000/survey");
+    expect(response.headers.get("location")).toBe("http://localhost:3000/");
     expect(response.headers.get("cache-control")).toContain("no-store");
     expect(response.headers.get("referrer-policy")).toBe("no-referrer");
   });
