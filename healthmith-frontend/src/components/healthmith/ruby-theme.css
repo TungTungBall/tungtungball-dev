@@ -203,9 +203,6 @@ body { background:#000; color:#fff; font-family:var(--font-wanted),sans-serif; }
 .hm-stat-row li {display:grid;gap:2px;padding:14px 12px;border:1px solid #2a2528;border-radius:6px;background:#0d0b0c;}
 .hm-stat-row strong {font-size:24px;font-weight:850;}
 .hm-stat-row span {font-size:13px;color:#a9a1a7;}
-.hm-legacy-records {border-top:1px solid #2a2528;padding-top:6px;}
-.hm-legacy-records summary {display:flex;align-items:center;min-height:48px;font-size:15px;font-weight:700;color:#cec8ce;cursor:pointer;}
-.hm-legacy-records-body {display:grid;gap:14px;padding-top:8px;}
 .hm-signout {margin-top:4px;}
 
 .hm-review-row {display:grid;grid-template-columns:1fr auto;align-items:center;column-gap:12px;}
@@ -217,10 +214,6 @@ body { background:#000; color:#fff; font-family:var(--font-wanted),sans-serif; }
 .hm-reload-button {margin:12px 0 0;min-height:44px;}
 @media(max-width:359px) {.hm-summary,.hm-axis-list {grid-template-columns:repeat(2,minmax(0,1fr));} .hm-plan-facts {grid-template-columns:1fr;} .hm-button-row {grid-template-columns:1fr;}}
 .hm-sticky-cta {position:sticky;bottom:calc(68px + env(safe-area-inset-bottom));z-index:5;margin:0 -20px;padding:12px 20px 14px;background:linear-gradient(0deg,#000 78%,#0000);}
-.hm-legacy-records summary {list-style:none;justify-content:space-between;}
-.hm-legacy-records summary::-webkit-details-marker {display:none;}
-.hm-legacy-records summary::after {content:"";width:8px;height:8px;margin-right:4px;border-right:2px solid #80777d;border-bottom:2px solid #80777d;transform:rotate(45deg);transition:transform .15s;}
-.hm-legacy-records[open] summary::after {transform:rotate(-135deg);}
 
 /* 운동 준비: 카메라 · 루틴 · 시작 버튼을 한 화면에 둔다 */
 .hm-prepare {gap:12px;}

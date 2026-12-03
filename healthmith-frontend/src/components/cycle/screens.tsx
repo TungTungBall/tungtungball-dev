@@ -6,7 +6,6 @@ import {ChevronRight} from "lucide-react";
 import {cycleCall} from "./actions";
 import {type Request,type Session,type Profile,type KeywordPreview,type Plan,keywordLabels} from "./contract";
 import {GrowthRadar,type RadarState} from "./growth-radar";
-import {loadWorkout} from "@/app/(experience)/workout/actions";
 import {loadDetailedSurvey} from "@/app/survey/detailed-actions";
 import {signOut} from "@/app/auth/actions";
 import {type IntakeDetail,fromIntakeAnswers} from "@/lib/healthmith/intake-contract";
@@ -88,19 +87,18 @@ function RecordRow({session}:{session:Session}){
 
 export function CycleHome(){
   const router=useRouter(),command=useCommand();
-  const [legacy,setLegacy]=useState<string|null>(null),[survey,setSurvey]=useState<IntakeDetail|null>(null),[active,setActive]=useState<Session|null>(null),[request,setRequest]=useState<Request|null>(null),[started,setStarted]=useState<string[]>([]),[loading,setLoading]=useState(true),[notice,setNotice]=useState<string|null>(null),[signedOut,setSignedOut]=useState(false),[condition,setCondition]=useState("recommended"),[focus,setFocus]=useState("recommended");
-  useEffect(()=>{let alive=true;Promise.all([loadDetailedSurvey(),cycleCall("active"),cycleCall("latest-request"),loadWorkout(),cycleCall("records")]).then(([a,b,c,d,e])=>{if(!alive)return;
+  const [survey,setSurvey]=useState<IntakeDetail|null>(null),[active,setActive]=useState<Session|null>(null),[request,setRequest]=useState<Request|null>(null),[started,setStarted]=useState<string[]>([]),[loading,setLoading]=useState(true),[notice,setNotice]=useState<string|null>(null),[signedOut,setSignedOut]=useState(false),[condition,setCondition]=useState("recommended"),[focus,setFocus]=useState("recommended");
+  useEffect(()=>{let alive=true;Promise.all([loadDetailedSurvey(),cycleCall("active"),cycleCall("latest-request"),cycleCall("records")]).then(([a,b,c,e])=>{if(!alive)return;
     if(a.state==="unauthorized"||(!b.ok&&b.code==="UNAUTHORIZED")){setSignedOut(true);setLoading(false);return;}
     if(a.state==="saved")setSurvey(a.submission);else if(a.state!=="not-found")setNotice(a.message);
     if(b.ok)setActive(b.data as Session|null);else setNotice(b.message);
     if(c.ok)setRequest(c.data as Request|null);
-    if(d.state==="ok"&&d.data.session)setLegacy(d.data.session.id);
     if(e.ok)setStarted((e.data as Session[]).map(s=>s.request_id));
     setLoading(false);});return()=>{alive=false;};},[]);
   async function generate(){if(!survey)return;const value=await command.execute("generate",null,{survey_id:survey.id,survey_version:survey.version,condition,...(focus==="recommended"?{}:{focus})});if(value)router.push(`/prepare?requestId=${(value as Request).id}`);}
   // 만들어 두고 아직 시작하지 않은 루틴만 다시 보여 준다. 이미 운동한 루틴은 기록 탭에 있다.
   const waiting=request&&(["queued","running"].includes(request.status)||(request.status==="succeeded"&&!started.includes(request.id)))?request:null;
-  const resume=legacy?`/workout?sessionId=${legacy}`:active?`/workout?cycleId=${active.id}`:null;
+  const resume=active?`/workout?cycleId=${active.id}`:null;
   const unauthorized=signedOut||command.code==="UNAUTHORIZED";
 
   return <section className="hm-cycle hm-home">
@@ -115,7 +113,7 @@ export function CycleHome(){
       </ol>
       <LoginGate next="/" title="Google로 시작하기" description="로그인하면 조건과 기록이 계정에 저장되고, 다음 운동이 내 기록에 맞춰져요."/>
     </>
-    :resume?<Panel tone="accent" title="하던 운동이 있어요"><p>횟수와 단계는 그대로 저장돼 있어요. 이어서 마무리해요.</p><Link className="hm-action" href={resume}>{legacy?"이전에 시작한 운동 이어 하기":"진행 중인 운동 이어 하기"}</Link></Panel>
+    :resume?<Panel tone="accent" title="하던 운동이 있어요"><p>횟수와 단계는 그대로 저장돼 있어요. 이어서 마무리해요.</p><Link className="hm-action" href={resume}>진행 중인 운동 이어 하기</Link></Panel>
     :!survey?<Panel tone="accent" title="먼저 내 운동 조건을 알려 주세요"><p>목표·경험·불편한 부위를 1분 안에 입력해요. 한 번 입력하면 다음부터 바로 시작할 수 있어요.</p><Link className="hm-action" href="/survey">내 운동 조건 입력하기</Link></Panel>
     :<>
       {waiting&&<Panel title={waiting.status==="succeeded"?"만들어 둔 루틴이 있어요":"루틴을 만들고 있어요"}><p>{waiting.status==="succeeded"?`${waiting.plan.exercise_name} ${waiting.plan.reps}회 × 5단계`:"준비 화면에서 카메라를 맞추는 동안 완성돼요."}</p><Link className="hm-action hm-action-secondary" href={`/prepare?requestId=${waiting.id}`}>이 루틴으로 준비하기</Link></Panel>}

@@ -20,7 +20,7 @@ function isFocusRoute(pathname: string) {
 /** 하위 화면도 어느 탭에 속하는지 표시해 탭 강조가 사라지지 않게 한다. */
 function activeTab(pathname: string): string | null {
   if (pathname === "/") return "/";
-  if (pathname.startsWith("/records") || pathname.startsWith("/workout/complete") || pathname.startsWith("/feedback")) return "/records";
+  if (pathname.startsWith("/records") || pathname.startsWith("/workout/complete")) return "/records";
   if (pathname.startsWith("/profile") || pathname.startsWith("/survey")) return "/profile";
   return null;
 }
