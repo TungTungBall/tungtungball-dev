@@ -214,3 +214,26 @@ body { background:#000; color:#fff; font-family:var(--font-wanted),sans-serif; }
 .hm-reload-button {margin:12px 0 0;min-height:44px;}
 @media(max-width:359px) {.hm-summary,.hm-axis-list {grid-template-columns:repeat(2,minmax(0,1fr));} .hm-plan-facts {grid-template-columns:1fr;} .hm-button-row {grid-template-columns:1fr;}}
 .hm-sticky-cta {position:sticky;bottom:calc(68px + env(safe-area-inset-bottom));z-index:5;margin:0 -20px;padding:12px 20px 14px;background:linear-gradient(0deg,#000 78%,#0000);}
+
+/* 운동 준비: 카메라 · 루틴 · 시작 버튼을 한 화면에 둔다 */
+.hm-prepare {gap:12px;}
+.hm-prepare .hm-page-head {gap:2px;}
+.hm-prepare .hm-page-head h1 {font-size:clamp(22px,6vw,28px);}
+.hm-prepare .hm-description {font-size:14px;}
+.hm-prepare .hm-live-camera {position:relative;}
+.hm-prepare .hm-live-camera .hm-camera-stage {aspect-ratio:auto;height:clamp(160px,32svh,300px);margin-top:0;}
+.hm-prepare .hm-live-readout {position:absolute;left:8px;right:8px;bottom:8px;margin:0;padding:6px 6px 6px 12px;border:0;background:#000b;font-size:14px;font-weight:700;}
+.hm-prepare .hm-panel {gap:10px;padding:14px;}
+.hm-plan-title {display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 10px;}
+.hm-prepare .hm-plan-facts {grid-template-columns:repeat(3,minmax(0,1fr));}
+.hm-prepare .hm-plan-facts li {padding:8px;}
+.hm-prepare .hm-plan-facts strong {font-size:16px;}
+.hm-prepare .hm-plan-details summary {font-size:14px;color:#cfc7cc;}
+.hm-prepare-cta {bottom:0;gap:8px;padding-bottom:max(14px,env(safe-area-inset-bottom));}
+.hm-prepare .hm-check {min-height:44px;padding:8px 12px;}
+.hm-ready-list {display:flex;gap:8px;margin:0;padding:0;list-style:none;}
+.hm-ready-list li {flex:1;display:grid;place-items:center;min-height:52px;padding:8px;border:1px solid #2a2528;border-radius:4px;background:#0d0b0c;color:#a9a1a7;font-size:14px;font-weight:700;text-align:center;}
+.hm-ready-list li.is-done {border-color:#2f6b4f;color:#9fe3c0;}
+.hm-ready-list li.is-done::before {content:"✓ ";}
+.hm-prepare .hm-skeleton {position:absolute;inset:0;width:100%;height:100%;object-fit:contain;transform:scaleX(-1);pointer-events:none;}
+.hm-prepare .hm-camera-status[data-camera-status="unavailable"] {background:#3a1219;color:#ff9aac;}
