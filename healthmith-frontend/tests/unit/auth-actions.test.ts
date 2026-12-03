@@ -18,7 +18,7 @@ describe("Google 로그인 서버 기능", () => {
     const form = new FormData(); form.set("next", "//evil.example");
     await expect(signInWithGoogle(form)).rejects.toThrow("REDIRECT:https://synthetic.supabase.co/auth/v1/authorize");
     expect(mocked.oauth).toHaveBeenCalledWith({ provider: "google", options: {
-      redirectTo: "http://localhost:3000/auth/callback?next=%2Fsurvey", scopes: "openid email profile", skipBrowserRedirect: true,
+      redirectTo: "http://localhost:3000/auth/callback?next=%2F", scopes: "openid email profile", skipBrowserRedirect: true,
       queryParams: { prompt: "select_account" },
     } });
     expect(mocked.client).toHaveBeenCalledWith(true);

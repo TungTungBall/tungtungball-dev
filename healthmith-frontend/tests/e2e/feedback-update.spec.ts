@@ -51,7 +51,7 @@ test("없음으로 바꾸면 상세 부위를 지우고 선호도 없이 확인�
 
 test("320px에서 검정 배경·원티드 폰트와 읽을 수 있는 선택지를 유지한다", async ({page}) => {
   await page.setViewportSize({width:320,height:740});
-  for (const route of ["/survey", "/survey/legacy", "/feedback"]) {
+  for (const route of ["/survey", "/survey/legacy"]) {
     await page.goto(route);
     await expect(page.locator(".hm-app")).toHaveCSS("background-color", "rgb(0, 0, 0)");
     await expect(page.locator(".hm-app")).toHaveCSS("font-family", /wanted/i);

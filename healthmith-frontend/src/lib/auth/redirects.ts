@@ -1,4 +1,5 @@
-const DEFAULT_DESTINATION = "/survey";
+/** 기본 복귀는 홈. 홈이 저장 조건 유무에 따라 입력·시작·이어 하기를 안내한다. */
+const DEFAULT_DESTINATION = "/";
 
 /** OAuth 후 외부 사이트로 빠지는 redirect를 막는다. */
 export function safeNextPath(value: unknown): string {
