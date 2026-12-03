@@ -4,6 +4,8 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { RepetitionCounter, type Landmark, type CameraRule } from "@/lib/healthmith/pose-counter";
 
 import { FrontalPushupCounter } from "@/lib/healthmith/frontal-pushup";
+import { SquatCounter } from "@/lib/healthmith/squat-counter";
+import { drawSkeleton, hasPerson, PRESENCE_HOLD_MS } from "@/lib/healthmith/presence";
 
 const CAMERA_SIGNAL_TIMEOUT_MS = 1_000;
 
@@ -13,11 +15,13 @@ type CameraMessage =
   | { type: "pose"; points: Landmark[]; normalized?: Landmark[]; time: number }
   | { type: "motion"; completed: boolean; moving: boolean; tracking: boolean };
 
-export function PoseCamera({ rule, enabled, onRepetition, onPause, onTracking, resetWhenDisabled = false, children }: { resetWhenDisabled?: boolean; onTracking?: (tracking: boolean) => void; children: ReactNode; rule: CameraRule; enabled: boolean; onRepetition: () => void; onPause: (reason: "manual" | "no_motion") => void }) {
+/** presenceOnly: 준비 화면용. 운동 자세와 상관없이 사람이 보이는지만 실시간으로 알리고 막대 사람을 그린다. 움직임 없음으로 멈추지 않는다. */
+export function PoseCamera({ rule, enabled, onRepetition, onPause, onTracking, resetWhenDisabled = false, presenceOnly = false, children }: { presenceOnly?: boolean; resetWhenDisabled?: boolean; onTracking?: (tracking: boolean) => void; children: ReactNode; rule: CameraRule; enabled: boolean; onRepetition: () => void; onPause: (reason: "manual" | "no_motion") => void }) {
   const videoRef = useRef<HTMLVideoElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
   const callbacks = useRef({ onRepetition, onPause, onTracking, enabled, resetWhenDisabled });
   const [status, setStatus] = useState<"preparing" | "tracking" | "unavailable">("preparing");
-  const guide = "카메라를 고정하고 밝은 곳에서 운동해 주세요. 푸시업은 정면에서 상체가 화면 중앙에 오도록, 관절을 사용하는 운동은 필요한 관절이 모두 보이도록 맞춰 주세요.";
+  const guide = "카메라를 고정하고 밝은 곳에서 운동해 주세요. 푸시업은 정면에서 상체가 화면 중앙에 오도록, 스쿼트는 머리부터 발끝까지 보이도록 맞춰 주세요.";
   useEffect(() => { callbacks.current = { onRepetition, onPause, onTracking, enabled, resetWhenDisabled }; }, [onRepetition, onPause, onTracking, enabled, resetWhenDisabled]);
   useEffect(() => {
     let disposed = false, busy = false, ready = false, framePending = false;
@@ -27,8 +31,18 @@ export function PoseCamera({ rule, enabled, onRepetition, onPause, onTracking, r
     let lastResultTime = performance.now();
     let resetOnNextFrame = false;
     let tracking = false;
-    const frontal = "method" in rule && rule.method === "frontal-pushup";
-    const counter = frontal ? new FrontalPushupCounter() : "method" in rule ? null : new RepetitionCounter(rule);
+    let presentSince: number | null = null;
+    const clearSkeleton = () => { const c = canvasRef.current; c?.getContext("2d")?.clearRect(0, 0, c.width, c.height); };
+    const renderSkeleton = (points: Landmark[], present: boolean) => {
+      const c = canvasRef.current, v = videoRef.current, ctx = c?.getContext("2d");
+      if (!c || !v || !ctx || !v.videoWidth) return;
+      if (c.width !== v.videoWidth || c.height !== v.videoHeight) { c.width = v.videoWidth; c.height = v.videoHeight; }
+      if (present) drawSkeleton(ctx, points, "#5df2b0"); else clearSkeleton();
+    };
+    const method = "method" in rule ? rule.method : null;
+    const frontal = method === "frontal-pushup";
+    // 스쿼트는 월드 좌표(data.points)를 쓴다. 정면 푸시업만 화면 좌표를 쓴다.
+    const counter = frontal ? new FrontalPushupCounter() : method === "squat-knee-hip" ? new SquatCounter() : method ? null : new RepetitionCounter(rule as Exclude<CameraRule, { method: string }>);
     const pause = (reason: "manual" | "no_motion") => {
       if (disposed || paused) return;
       paused = true; ready = false; counter?.reset();
@@ -55,7 +69,7 @@ export function PoseCamera({ rule, enabled, onRepetition, onPause, onTracking, r
         if (!video) return;
         video.srcObject = stream; await video.play();
         if (disposed || paused) { stream.getTracks().forEach((t) => t.stop()); return; }
-        worker = counter
+        worker = counter || presenceOnly
           ? new Worker("/pose-worker.js")
           : new Worker("/push-up-worker.mjs", { type: "module" });
         worker.onerror = () => fail();
@@ -82,6 +96,18 @@ export function PoseCamera({ rule, enabled, onRepetition, onPause, onTracking, r
           }
           const now = performance.now();
           if (now - lastFrameTime >= CAMERA_SIGNAL_TIMEOUT_MS || videoTrack.muted) return;
+          if (presenceOnly) {
+            if (data.type !== "pose") return;
+            lastResultTime = now;
+            const points = data.normalized ?? [];
+            const present = hasPerson(points);
+            renderSkeleton(points, present);
+            if (present) {
+              presentSince ??= now;
+              if (now - presentSince >= PRESENCE_HOLD_MS) { setStatus("tracking"); callbacks.current.onTracking?.(true); }
+            } else { presentSince = null; setStatus("unavailable"); callbacks.current.onTracking?.(false); }
+            return;
+          }
           const result = data.type === "motion" && !counter
             ? data
             : data.type === "pose" && counter
@@ -113,6 +139,8 @@ export function PoseCamera({ rule, enabled, onRepetition, onPause, onTracking, r
             counter?.reset();
             resetOnNextFrame = true;
             lastMotion = time;
+            presentSince = null;
+            if (presenceOnly) clearSkeleton();
           }
           if (tracking && time - lastMotion >= 30_000) { pause("no_motion"); return; }
           const mediaTime = video.currentTime;
@@ -144,17 +172,17 @@ export function PoseCamera({ rule, enabled, onRepetition, onPause, onTracking, r
       document.removeEventListener("visibilitychange", visibility);
       worker?.terminate(); stream?.getTracks().forEach((t) => t.stop());
     };
-  }, [rule]);
+  }, [rule, presenceOnly]);
   return <section className="hm-live-camera" aria-label="카메라 측정">
-    <div className="hm-camera-stage"><video ref={videoRef} autoPlay playsInline muted aria-label="운동 자세 측정 카메라" /></div>
+    <div className="hm-camera-stage"><video ref={videoRef} autoPlay playsInline muted aria-label="운동 자세 측정 카메라" />{presenceOnly && <canvas ref={canvasRef} className="hm-skeleton" aria-hidden="true" />}</div>
     <div className="hm-live-readout">
       {children}
       <p className="hm-camera-status" data-camera-status={status} role="status">
         {status === "preparing" && "카메라 준비 중"}
-        {status === "tracking" && "측정 중"}
-        {status === "unavailable" && "판정 불가"}
+        {status === "tracking" && (presenceOnly ? "사람 인식됨" : "측정 중")}
+        {status === "unavailable" && (presenceOnly ? "인식 불가" : "판정 불가")}
       </p>
     </div>
-    <p className="hm-helper">{guide}</p>
+    {!presenceOnly && <p className="hm-helper">{guide}</p>}
   </section>;
 }
