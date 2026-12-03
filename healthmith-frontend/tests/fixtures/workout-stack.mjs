@@ -11,8 +11,6 @@ const root = fileURLToPath(new URL("../../../", import.meta.url));
 const backend = join(root, "healthmith-backend");
 const user = "20000000-0000-4000-8000-000000000001";
 const other = "20000000-0000-4000-8000-000000000002";
-const jobId = "40000000-0000-4000-8000-000000000001";
-const surveyId = "50000000-0000-4000-8000-000000000001";
 const workerId = "60000000-0000-4000-8000-000000000001";
 const { privateKey, publicKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });
 const jwk = { ...publicKey.export({ format: "jwk" }), kid: "isolated-browser-key", alg: "RS256", use: "sig" };
@@ -26,23 +24,6 @@ let container, java, ready = false, closing = false;
 let logs = "";
 const docker = (args, input) => execFileSync("docker", args, { input, encoding: "utf8", stdio: ["pipe", "pipe", "pipe"] }).trim();
 const sql = (input) => docker(["exec", "-i", container, "psql", "-U", "postgres", "-v", "ON_ERROR_STOP=1", "-A", "-t"], input);
-const literal = (v) => "'" + JSON.stringify(v).replaceAll("'", "''") + "'::jsonb";
-const stageNames = ["광석 채굴", "광석 쪼개기", "광석 세척", "광석 가공", "보석 연마"];
-function reset(target = 1) {
-  const stages = stageNames.map((stage_name, i) => ({ stage_index: i + 1, stage_name, exercise_id: "TEST_EX", exercise_name: "테스트 운동", target_repetitions: target, pace_instruction: "테스트 속도", internal_focus_instruction: "테스트 집중 안내" }));
-  sql(readFileSync(join(backend, "src/test/resources/db/workout-fixtures.sql"), "utf8"));
-  const answers = { physical_limitations: { present: false, body_parts: [] }, purpose: { type: "체력", custom_text: null }, intensity: 5, priority_body_parts: ["하체"] };
-  const candidates = [{ id: "TEST_EX", name: "테스트 운동", body_parts: ["하체"], internal_focus_instruction: "테스트 집중 안내" }];
-  sql(`INSERT INTO public.survey_submissions(id,user_id,answers,generation_request_status) VALUES ('${surveyId}','${user}',${literal(answers)},'prepared');
-INSERT INTO public.curriculum_generation_requests(id,user_id,survey_submission_id,source_version,kind,status) VALUES ('${jobId}','${user}','${surveyId}',1,'initial','queued');
-INSERT INTO private.generation_inputs(request_id,input_snapshot,exercise_candidates) VALUES ('${jobId}',${literal(answers)},${literal(candidates)});
-DO $$ DECLARE j jsonb; BEGIN
-j:=public.generation_worker('poll','${workerId}',300,'{}');
-IF NOT public.generation_worker('publish_curriculum','${workerId}',300,jsonb_build_object('request_id',j->'request_id','lease_token',j->'lease_token','stages',${literal(stages)}))::boolean THEN RAISE EXCEPTION 'fixture publish failed'; END IF;
-END $$;`);
-}
-// 외래키가 있어서 생성된 curriculum ID는 reset 결과에서 읽는다.
-function curriculumId() { return sql(`SELECT curriculum_id FROM public.curriculum_generation_requests WHERE id='${jobId}';`); }
 const server = createServer(async (req, res) => {
   const send = (status, body) => { res.writeHead(status, { "Content-Type": "application/json", "Cache-Control": "no-store" }); res.end(JSON.stringify(body)); };
   try {
@@ -52,11 +33,6 @@ const server = createServer(async (req, res) => {
       const sub = req.url.includes("other") ? other : user;
       const session = { access_token: token(sub), refresh_token: "isolated-refresh-token", token_type: "bearer", expires_in: 3600, expires_at: Math.floor(Date.now() / 1000) + 3600, user: { id: sub, aud: "authenticated", role: "authenticated", app_metadata: {}, user_metadata: {} } };
       return send(200, { cookie: "base64-" + b64(session), token: session.access_token });
-    }
-    if (["/test/reset", "/test/reset?repetitions=3"].includes(req.url) && req.method === "POST") { reset(req.url.endsWith("=3") ? 3 : 1); return send(200, { curriculumId: curriculumId(), requestId: jobId }); }
-    if (req.url === "/test/allow-reuse" && req.method === "POST") {
-      sql(`UPDATE private.runtime_policies SET value='{"allow_reuse":true}'::jsonb WHERE name='workout_start';`);
-      return send(200, {});
     }
     if(req.url === "/test/cycle-reset" && req.method === "POST") {sql("TRUNCATE public.workout_sessions CASCADE; TRUNCATE private.cycle_receipts,private.cycle_sessions,private.cycle_requests,private.survey_v2_receipts,public.survey_submissions_v2 CASCADE;");return send(200,{});}
     if(req.url === "/test/cycle-publish" && req.method === "POST") {
