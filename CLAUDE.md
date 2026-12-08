@@ -1,3 +1,5 @@
+> 최신 실행·검증: [RUNBOOK](https://github.com/TungTungBall/tungtungball/blob/main/docs/RUNBOOK.md). 아래 5명 기본 실행 기록은 과거 기록이며 현재 기능 전원 실행을 뜻하지 않는다.
+
 # 팀 개발 지침
 
 - 상태: 활동 3 검토안. 개인의 수정 판단과 실제 확인 결과를 기록했으며 전원 검토·승인은 별도다.
@@ -37,7 +39,7 @@
 - Windows 백엔드 명령은 `./gradlew` 대신 `.\gradlew.bat`를 쓴다. 실행하지 않은 OS의 결과를 통과로 기록하지 않는다.
 - 위 명령은 프론트 CI와 5명의 기본 실행에서 성공했다(2026-11-03 PM 확인, 개인 로그는 일부 미첨부). 다른 사람의 결과로 본인 실행을 대신하지 않는다.
 - 사전조사 기능(US-01)의 실행 방법은 **미정**이다. 5명의 새 기능 실행 기록이 [첫 기능 3절](https://github.com/TungTungBall/tungtungball/blob/main/docs/decisions/first-feature.md#3-실행-확인-각자의-실제-기록)에 모이면 그때 5명이 모두 성공한 명령만 이 표에 추가한다.
-- 현재 CI 설정은 프론트엔드만 대상으로 한다. 백엔드 CI나 저장소의 필수 검사 유무는 GitHub에서 따로 확인한다.
+- 2026-12-08 현재 프론트·백엔드 CI가 모두 있다. 실제 검사 범위와 실행 방법은 [RUNBOOK](https://github.com/TungTungBall/tungtungball/blob/main/docs/RUNBOOK.md)을 따른다. 보호 규칙의 필수 검사 지정 여부는 별도 확인한다.
 - 의존성 복원·Chromium 준비와 최초 프로젝트 생성은 구분한다. 설치·초기화는 수업 안내대로 학생이 공식 문서를 보고 직접 진행하며, 이미 만든 프로젝트에 생성기를 다시 실행하지 않는다.
 
 ## 요구사항을 읽는 기준
@@ -46,7 +48,7 @@
 - US·F, 정상·실패·권한·취소·LLM 조건: [백로그](https://github.com/TungTungBall/tungtungball/blob/main/docs/requirements/backlog.md)의 해당 US와 미확정 절.
 - 첫 데모 흐름·상태: [사용자 흐름](https://github.com/TungTungBall/tungtungball/blob/main/docs/requirements/user-flows.md).
 - 기술 결정: [STACK.md](https://github.com/TungTungBall/tungtungball/blob/main/docs/STACK.md). Next.js 화면과 Spring WebFlux 업무 API를 분리한다. 선택한 기술과 실제 구현 범위를 구분한다.
-- 상태·LLM 기본 양식이 비어 있으면 [PRD의 문서 기준](https://github.com/TungTungBall/tungtungball/blob/main/docs/PRD.md#문서를-읽는-순서와-기준)에 따라 작성된 백로그·사용자 흐름을 함께 확인한다.
+- 과거 조사 양식과 현재 구현이 다르면 [PRD의 문서 기준](https://github.com/TungTungBall/tungtungball/blob/main/docs/PRD.md#문서를-읽는-순서와-기준)에 따라 작성된 백로그·사용자 흐름을 함께 확인한다.
 
 문서가 충돌하면 파일·절, 차이, 영향받는 US를 기록한다. 답이 필요한 작업만 보류하고 독립적인 작업을 계속한다. 번호·상태·수치·담당자·합의를 만들어 빈칸을 채우지 않는다.
 
@@ -67,13 +69,13 @@
 - LLM은 초안·안내·요약을 맡는다. 커리큘럼 확정·게임 시작은 사용자 확인, 횟수·단계 판정은 규칙을 따른다.
 - LLM 전송 금지는 해당 US, 서버 전송·저장 범위는 STACK.md 4절을 각각 확인한다. 서로 다른 금지 범위를 하나로 합치거나 확대하지 않는다.
 - 비밀 값·개인 경로는 공유하지 않는다. 환경변수는 이름과 공개 가능한 기본 동작만 기록한다. 개인 지침·로컬 권한 설정은 커밋하지 않는다.
-- 실행 저장소 main에는 공통 기반(Supabase 사용자 JWT 검증, 엄격한 JSON·API.md 오류 형식, CORS, `survey_submissions` 테이블·RLS)과 US-01 첫 저장 흐름(저장 API #16, 서버 전용 로그인 세션 #15, `/survey` 화면 #17)이 있다. 로그인 화면(구글 로그인)·실제 Supabase 프로젝트 연동 검증·조회/수정 API·Gemini 호출은 아직 없다. 있는 것만 근거로 삼고 없는 기능을 가정하지 않는다.
+- 2026-12-08 main에는 Google 로그인·사전조사 v2·DB 저장·생성 worker·운동·선택 설문·기록·6개 부위 운동 코드가 있다. 코드 존재, 격리 테스트, 실제 외부 연동·웹캠 성공을 구분한다. 최신 구현은 실행 저장소 docs/service-cycle-api.md와 docs/body-part-exercises.md를 따른다.
 - 실제 Supabase 연결에는 `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` 환경변수가 백엔드와 프론트(Next.js 서버) 양쪽에 필요하다. 값은 문서·대화·커밋에 넣지 않는다.
 - 계획 밖의 파일·명령, 다른 역할의 영역이나 공유 설정이 필요하면 이유와 범위를 알린다. 승인된 작업을 임의로 넓히지 않는다.
 
 ## 3주차 팀 규칙
 
-- 기능은 [첫 기능](https://github.com/TungTungBall/tungtungball/blob/main/docs/decisions/first-feature.md)에 적은 범위만 구현한다. 범위에 없는 동작은 만들지 않고 질문으로 남긴다.
+- 3주차 당시 기능 범위는 [첫 기능](https://github.com/TungTungBall/tungtungball/blob/main/docs/decisions/first-feature.md)에 적은 범위만 구현한다. 범위에 없는 동작은 만들지 않고 질문으로 남긴다.
 - 영역 담당은 자기 영역 폴더의 파일만 만들고 고친다. 담당 폴더와 공유 파일은 [코딩 스타일](https://github.com/TungTungBall/tungtungball/blob/main/docs/CODE-STYLE.md) 4번과 담당 폴더 표를 따른다. 공유 파일이 필요하면 고치지 말고 알린다.
 - 테스트 파일과 기대값을 구현에 맞춰 바꾸지 않는다(코딩 스타일 8번). 바꿔야 할 것 같으면 멈추고 이유를 설명한다.
 - 실행하지 않은 명령을 실행했다고 보고하지 않는다. 실행한 명령과 실제 결과를 구분해 보고한다.
