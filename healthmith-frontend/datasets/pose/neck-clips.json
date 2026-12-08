@@ -1,0 +1,45 @@
+{
+  "model_sha256": "59929e1d1ee95287735ddd833b19cf4ac46d29bc7afddbbf6753c459690d574a",
+  "notes": "All three clips were inspected during calibration. No independent positive neck holdout, live webcam accuracy or medical validation is claimed. Source videos are not redistributed.",
+  "clips": [
+    {
+      "id": "neck-seated",
+      "file": "neck-seated.mp4",
+      "source": "https://www.pexels.com/video/a-woman-sitting-on-the-floor-doing-head-and-neck-exercises-4053224/",
+      "download": "https://www.pexels.com/download/video/4053224/",
+      "author": "KATRIN BOLOVTSOVA",
+      "license": "Pexels License",
+      "license_url": "https://www.pexels.com/license/",
+      "sha256": "c2f000765625e48d647dbd765f19eb6fc4446eb1ca292d39f98bd7217ba583ac",
+      "split": "calibration",
+      "expected_repetitions": 2,
+      "annotation": "0–11초 원형 움직임과 21초 이후 손으로 머리를 누르는 구간은 지원 동작에서 제외. 11–21초 좌우 기울이기 2회(정면 복귀 기준). 시작 시 이미 기울어진 부분 동작 제외."
+    },
+    {
+      "id": "neck-pexels",
+      "file": "neck-pexels.mp4",
+      "source": "https://www.pexels.com/video/woman-in-black-activewear-doing-neck-rotation-exercise-5510031/",
+      "download": "https://www.pexels.com/download/video/5510031/",
+      "author": "Maksim Goncharenok",
+      "license": "Pexels License",
+      "license_url": "https://www.pexels.com/license/",
+      "sha256": "98afb8b62633607f7d1d2b005800a7586a3bcb50cc2fe11a1993eb79a6d6a0bb",
+      "split": "calibration",
+      "expected_repetitions": 0,
+      "annotation": "전신 정면이지만 고개를 원형으로 돌리는 비지원 동작. 얼굴이 작고 자세 조건도 충족하지 않아 판정 불가."
+    },
+    {
+      "id": "neck-man",
+      "file": "neck-man.mp4",
+      "source": "https://www.pexels.com/video/a-man-stretching-his-neck-8343369/",
+      "download": "https://www.pexels.com/download/video/8343369/",
+      "author": "Kampus Production",
+      "license": "Pexels License",
+      "license_url": "https://www.pexels.com/license/",
+      "sha256": "d285db14f79ba8024cfb91b9d202b4941a23ae2292ff5e2583932aa15380f965",
+      "split": "calibration",
+      "expected_repetitions": 0,
+      "annotation": "목을 원형으로 돌리는 클로즈업. 손·어깨 프레임 조건 미충족, 판정 불가."
+    }
+  ]
+}

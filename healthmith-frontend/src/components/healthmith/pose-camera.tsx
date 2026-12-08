@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { RepetitionCounter, type Landmark, type CameraRule } from "@/lib/healthmith/pose-counter";
 
 import { FrontalPushupCounter } from "@/lib/healthmith/frontal-pushup";
+import { FrontalExerciseCounter, isFrontalMethod, imagePlane } from "@/lib/healthmith/frontal-exercises";
 import { SquatCounter } from "@/lib/healthmith/squat-counter";
 import { drawSkeleton, hasPerson, PRESENCE_HOLD_MS } from "@/lib/healthmith/presence";
 
@@ -16,12 +17,11 @@ type CameraMessage =
   | { type: "motion"; completed: boolean; moving: boolean; tracking: boolean };
 
 /** presenceOnly: 준비 화면용. 운동 자세와 상관없이 사람이 보이는지만 실시간으로 알리고 막대 사람을 그린다. 움직임 없음으로 멈추지 않는다. */
-export function PoseCamera({ rule, enabled, onRepetition, onPause, onTracking, resetWhenDisabled = false, presenceOnly = false, children }: { presenceOnly?: boolean; resetWhenDisabled?: boolean; onTracking?: (tracking: boolean) => void; children: ReactNode; rule: CameraRule; enabled: boolean; onRepetition: () => void; onPause: (reason: "manual" | "no_motion") => void }) {
+export function PoseCamera({ rule, enabled, onRepetition, onPause, onTracking, resetWhenDisabled = false, presenceOnly = false, children, guide = "카메라를 정면에 고정하고 밝은 곳에서 운동해 주세요." }: { guide?: string; presenceOnly?: boolean; resetWhenDisabled?: boolean; onTracking?: (tracking: boolean) => void; children: ReactNode; rule: CameraRule; enabled: boolean; onRepetition: () => void; onPause: (reason: "manual" | "no_motion") => void }) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const callbacks = useRef({ onRepetition, onPause, onTracking, enabled, resetWhenDisabled });
   const [status, setStatus] = useState<"preparing" | "tracking" | "unavailable">("preparing");
-  const guide = "카메라를 고정하고 밝은 곳에서 운동해 주세요. 푸시업은 정면에서 상체가 화면 중앙에 오도록, 스쿼트는 머리부터 발끝까지 보이도록 맞춰 주세요.";
   useEffect(() => { callbacks.current = { onRepetition, onPause, onTracking, enabled, resetWhenDisabled }; }, [onRepetition, onPause, onTracking, enabled, resetWhenDisabled]);
   useEffect(() => {
     let disposed = false, busy = false, ready = false, framePending = false;
@@ -41,8 +41,8 @@ export function PoseCamera({ rule, enabled, onRepetition, onPause, onTracking, r
     };
     const method = "method" in rule ? rule.method : null;
     const frontal = method === "frontal-pushup";
-    // 스쿼트는 월드 좌표(data.points)를 쓴다. 정면 푸시업만 화면 좌표를 쓴다.
-    const counter = frontal ? new FrontalPushupCounter() : method === "squat-knee-hip" ? new SquatCounter() : method ? null : new RepetitionCounter(rule as Exclude<CameraRule, { method: string }>);
+    // 스쿼트·몸통·팔은 world, 푸시업은 normalized, 목은 종횡비를 보정한 normalized 좌표.
+    const counter = frontal ? new FrontalPushupCounter() : method === "squat-knee-hip" ? new SquatCounter() : method && isFrontalMethod(method) ? new FrontalExerciseCounter(method) : method ? null : new RepetitionCounter(rule as Exclude<CameraRule, { method: string }>);
     const pause = (reason: "manual" | "no_motion") => {
       if (disposed || paused) return;
       paused = true; ready = false; counter?.reset();
@@ -59,6 +59,7 @@ export function PoseCamera({ rule, enabled, onRepetition, onPause, onTracking, r
     const initTimeout = setTimeout(() => fail(), 30_000);
     async function start() {
       try {
+        if (method === "unsupported") throw new Error("Unsupported counter");
         if (!navigator.mediaDevices?.getUserMedia || typeof Worker === "undefined" || typeof createImageBitmap === "undefined") throw new Error();
         stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" }, audio: false });
         if (disposed || paused) { stream.getTracks().forEach((t) => t.stop()); return; }
@@ -111,7 +112,7 @@ export function PoseCamera({ rule, enabled, onRepetition, onPause, onTracking, r
           const result = data.type === "motion" && !counter
             ? data
             : data.type === "pose" && counter
-              ? counter.update(frontal ? data.normalized ?? [] : data.points, data.time)
+              ? counter.update(frontal ? data.normalized ?? [] : method === "frontal-neck-tilt" ? imagePlane(data.normalized ?? [],video.videoWidth/video.videoHeight) : data.points, data.time)
               : null;
           if (!result) return;
           lastResultTime = now;
