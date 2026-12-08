@@ -143,12 +143,30 @@ export function createRaidEngine(battleCanvas: HTMLCanvasElement, padCanvas: HTM
     if (rec.rune && (G.cooldownEnds[rec.rune] ?? 0) > Date.now()) { hooks.toast(`${rules.runes.find((r) => r.id === rec.rune)?.spell} 재사용까지 ${Math.ceil(((G.cooldownEnds[rec.rune] ?? 0) - Date.now()) / 1000)}초`); return; }
     const cx = (minX + maxX) / 2, cy = (minY + maxY) / 2, sz = Math.max(maxX - minX, maxY - minY);
     if (rec.rune) { G.fx.push({ t: 0, type: "rune", dur: .6, k: rec.rune, cx, cy, sz }); sfx("cast"); buzz(15); }
+    const undo = rec.rune ? ward(rec.rune) : null;
     G.pending = true; pushHud();
     const res = await hooks.cast(rec.rune, payload);
     G.pending = false;
     if (!alive) return;
-    if ("error" in res) { hooks.toast(res.message); pushHud(); return; }
+    if ("error" in res) { undo?.(); hooks.toast(res.message); pushHud(); return; }
+    if (res.cast.status === "broken") undo?.();
     apply(res, { cx, cy });
+  }
+
+  // 보호막·치유는 화면이 정하는 효과라 서버 응답을 기다리지 않고 바로 건다. 시전이 거절되면 되돌린다.
+  function ward(rune: RuneId): (() => void) | null {
+    if (rune === "algiz") {
+      const had = G.shield, hadPerfect = G.perfect, color = runeColor(rules, rune);
+      G.shield = true; G.perfect = winding(); G.fx.push({ t: 0, type: "ward", dur: .8, c: color });
+      if (G.perfect) floatT(BW / 2, BH * .8, "타이밍 완벽!", color);
+      return () => { if (G.shield) { G.shield = had; G.perfect = hadPerfect; } };
+    }
+    if (rune === "berkano") {
+      const gain = Math.min(100 - G.hp, 25), color = runeColor(rules, rune);
+      G.hp += gain; G.fx.push({ t: 0, type: "heal", dur: .9, c: color }); floatT(BW / 2, BH * .85, "+25", color);
+      return () => { G.hp = Math.max(1, G.hp - gain); };
+    }
+    return null;
   }
 
   function apply(res: CastResult, at: { cx: number; cy: number }) {
@@ -184,8 +202,7 @@ export function createRaidEngine(battleCanvas: HTMLCanvasElement, padCanvas: HTM
         if (winding()) { foe.st.stun = Math.max(foe.st.stun, 1); floatT(ex, ey - 70, "끊어냈다!", color); } else floatT(ex, ey - 70, "공격 지연", color);
         foe.timer = 0; foe.warned = false; break;
       }
-      case "algiz": G.shield = true; G.perfect = winding(); G.fx.push({ t: 0, type: "ward", dur: .8, c: color }); if (G.perfect) floatT(BW / 2, BH * .8, "타이밍 완벽!", color); break;
-      case "berkano": G.hp = Math.min(100, G.hp + 25); G.fx.push({ t: 0, type: "heal", dur: .9, c: color }); floatT(BW / 2, BH * .85, "+25", color); break;
+      // algiz·berkano는 시전 순간 ward()에서 이미 걸었다.
     }
     if (cast.combo) {
       const c = rules.combos.find((v) => v.id === cast.combo!.id), ccol = c ? ELEMENTS[c.b].color : "#fff";

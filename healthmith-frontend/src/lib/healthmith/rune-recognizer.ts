@@ -121,12 +121,13 @@ export function recognizeRune(strokes: Stroke[]): Recognition {
 }
 
 /**
- * 손을 뗀 뒤 시전까지 기다릴 시간(ms). 획이 여러 개인 룬을 그리는 도중에 시전되지 않게 기본은 길게 둔다.
- * 문양과 획 수까지 맞고 모양이 정확하면 짧게 기다린다. 세로 한 획(이사)은 다른 룬 6개의 첫 획이라 줄이지 않는다.
+ * 손을 뗀 뒤 시전까지 기다릴 시간(ms). 획 수까지 맞게 완성한 룬은 바로 시전해 보호막·치유를 제때 쓰게 한다.
+ * 라구즈(세로 획+빗금)는 꺾인 룬을 끊어 그릴 때의 앞부분과 같아 조금 더 기다리고,
+ * 세로 한 획(이사, 다른 룬 6개의 첫 획)과 덜 맞는 그림은 다음 획을 기다린다.
  */
-export const CAST_DELAY = { single: 350, complete: 600, open: 1100 } as const;
+export const CAST_DELAY = { fast: 200, laguz: 600, open: 900 } as const;
 export function castDelay(strokes: Stroke[]): number {
   const { rune, quality } = recognizeRune(strokes);
-  if (!rune || rune === "isa" || quality !== "perfect" || RUNE_STROKES[rune].length !== strokes.length) return CAST_DELAY.open;
-  return strokes.length === 1 ? CAST_DELAY.single : CAST_DELAY.complete;
+  if (!rune || rune === "isa" || quality === "faint" || RUNE_STROKES[rune].length !== strokes.length) return CAST_DELAY.open;
+  return rune === "laguz" ? CAST_DELAY.laguz : CAST_DELAY.fast;
 }
