@@ -15,6 +15,9 @@ export function DetailedSurveyForm({initial = null, loadError = null, focus = nu
   const [input, setInput] = useState<IntakeInput>(() => initial ? fromIntakeAnswers(initial.answers)! : emptyIntake());
   const [step, setStep] = useState(focus === "limitations" ? 4 : initial ? 6 : 0);
   const [saved, setSaved] = useState(initial);
+  // 확인 화면의 "수정"으로 한 항목만 고치는 동안, 취소할 때 되돌릴 이전 입력을 보관한다.
+  const [beforeEdit, setBeforeEdit] = useState<IntakeInput | null>(null);
+  const editing = beforeEdit !== null;
   const [notice, setNotice] = useState<string | null>(focus === "limitations" ? "불편한 부위를 추가하고 저장하면 다음 루틴부터 반영돼요." : loadError);
   const [pending, startTransition] = useTransition();
   const [unknown, setUnknown] = useState(false);
@@ -23,7 +26,7 @@ export function DetailedSurveyForm({initial = null, loadError = null, focus = nu
   const inFlight = useRef(false);
   const dirty = !saved || JSON.stringify(toIntakeAnswers(input)) !== JSON.stringify(saved.answers);
   function accept(submission: IntakeDetail) {
-    setSaved(submission); setInput(fromIntakeAnswers(submission.answers)!); setStep(6);
+    setSaved(submission); setInput(fromIntakeAnswers(submission.answers)!); setStep(6); setBeforeEdit(null);
     setUnknown(false); setConflict(false); requestKey.current = null;
     window.history.replaceState(null, "", `/survey?id=${submission.id}${returnTo === "profile" ? "&from=profile" : ""}`);
   }
@@ -70,6 +73,16 @@ export function DetailedSurveyForm({initial = null, loadError = null, focus = nu
     }
     move(step === 1 ? 3 : step + 1);
   }
+  function edit(target: number) {setBeforeEdit(input);move(target);}
+  function finishEdit() {
+    const message = intakeStepError(input, step);
+    if (message) {setError(message);return;}
+    setBeforeEdit(null);move(6);
+  }
+  function cancelEdit() {
+    if (beforeEdit) setInput(beforeEdit);
+    setBeforeEdit(null);setNotice(null);move(6);
+  }
   function togglePart(part: LimitationPart) {
     const limitations = {...input.limitations};
     if (limitations[part]) delete limitations[part]; else limitations[part] = {side: null, severity: null};
@@ -78,12 +91,12 @@ export function DetailedSurveyForm({initial = null, loadError = null, focus = nu
   const parts = LIMITATION_PARTS.filter(part => input.limitations[part]);
   const overlaps = input.priorities.filter(part => parts.some(p => p === part));
   return <section className="hm-intake">
-    <p className="hm-eyebrow">{step < 6 ? `사전조사 ${step >= 3 ? step : step + 1} / 5` : "사전조사 · 확인"}</p>
+    <p className="hm-eyebrow">{editing ? "사전조사 · 수정" : step < 6 ? `사전조사 ${step >= 3 ? step : step + 1} / 5` : "사전조사 · 확인"}</p>
     <h1 tabIndex={-1} ref={heading}>{TITLES[step]}</h1><p className="hm-description">{step === 6 && !dirty ? "바꾸고 싶은 항목 옆의 수정을 눌러 주세요." : DESCRIPTIONS[step]}</p>
     {notice && <p className="hm-availability" role="status">{notice}</p>}
     {(conflict || (loadError !== null && notice === loadError)) && <button type="button" className="hm-action hm-action-secondary hm-reload-button" disabled={pending || unknown} onClick={load}>{dirty ? "입력 대신 최신 저장본 불러오기" : "저장본 다시 불러오기"}</button>}
     <fieldset disabled={pending || unknown} style={{border:0,padding:0,margin:0,minWidth:0}}>
-    {step < 6 && <div className="hm-form-progress" role="img" aria-label={`${step >= 3 ? step : step + 1} / 5 단계`}>{TITLES.slice(0, 6).filter((_, i) => i !== 2).map((title, i) => <span key={title} className={i <= (step >= 3 ? step - 1 : step) ? "is-current" : ""} />)}</div>}
+    {step < 6 && !editing && <div className="hm-form-progress" role="img" aria-label={`${step >= 3 ? step : step + 1} / 5 단계`}>{TITLES.slice(0, 6).filter((_, i) => i !== 2).map((title, i) => <span key={title} className={i <= (step >= 3 ? step - 1 : step) ? "is-current" : ""} />)}</div>}
     {step === 0 && <><InputOptions label="어떤 변화를 원하나요? · 필수" values={GOALS} selected={input.goal ? [input.goal] : []} onChange={goal => update({goal})} /><p className="hm-availability" role="note">입력한 조건은 다음 운동에도 사용해요. 운동 시간은 채워야 하는 목표가 아니라 최대 가능한 시간이에요.</p></>}
     {step === 1 && <InputOptions label="얼마나 해보셨나요? · 필수" values={EXPERIENCES} selected={input.experience ? [input.experience] : []} onChange={experience => update({experience})} />}
 
@@ -99,11 +112,14 @@ export function DetailedSurveyForm({initial = null, loadError = null, focus = nu
     {step === 6 && <><dl className="hm-review-list">{[
       ["운동 목표", input.goal], ["운동 경험", input.experience], ["일정", `${input.minutes}분 · 주 ${input.days}회`],
       ["제한 부위", input.limitationsPresent ? parts.map(p => `${p} · ${input.limitations[p]?.side} · ${input.limitations[p]?.severity}`).join("\n") : "없음"], ["우선 부위", input.priorities.join(", ") || "선택 안 함"],
-    ].map(([title, value]) => <div key={title} className="hm-review-row"><dt>{title}</dt><dd>{value}</dd><button type="button" className="hm-chip-button" aria-label={`${title} 수정`} onClick={() => move(REVIEW_STEPS[title!])}>수정</button></div>)}</dl>
+    ].map(([title, value]) => <div key={title} className="hm-review-row"><dt>{title}</dt><dd>{value}</dd><button type="button" className="hm-chip-button" aria-label={`${title} 수정`} onClick={() => edit(REVIEW_STEPS[title!])}>수정</button></div>)}</dl>
       <p className="hm-helper" id="intake-save-note">{dirty ? "저장하지 않은 변경은 화면을 떠나면 사라져요." : "저장한 내용은 언제든 프로필에서 수정할 수 있어요."}</p>
     </>}
     {error && <p className="hm-error" role="alert">{error}</p>}
-    <div className="hm-form-actions">{step > 0 && <button type="button" className="hm-action hm-action-secondary" onClick={() => move(step === 3 ? 1 : step - 1)}>이전</button>}{step < 6 && <button type="button" className="hm-action" onClick={next}>{step === 5 ? "입력 내용 확인" : "다음"}</button>}</div>
+    <div className="hm-form-actions">{editing ? <>
+      <button type="button" className="hm-action hm-action-secondary" onClick={cancelEdit}>취소</button>
+      <button type="button" className="hm-action" onClick={finishEdit}>수정 완료</button>
+    </> : <>{step > 0 && <button type="button" className="hm-action hm-action-secondary" onClick={() => move(step === 3 ? 1 : step - 1)}>이전</button>}{step < 6 && <button type="button" className="hm-action" onClick={next}>{step === 5 ? "입력 내용 확인" : "다음"}</button>}</>}</div>
     </fieldset>
     {step === 6 && <div className="hm-cta">
       <button className={`hm-action ${!dirty && !unknown ? "hm-saved-state" : ""}`} type="button" disabled={pending || conflict || (!dirty && !unknown)} aria-describedby="intake-save-note" onClick={save}>{pending ? "저장 확인 중" : unknown ? "같은 요청으로 저장 다시 확인" : !dirty ? "저장 완료" : saved ? "수정 내용 저장" : "사전조사 저장"}</button>
