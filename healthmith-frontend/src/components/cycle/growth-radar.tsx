@@ -1,6 +1,6 @@
 import type { Profile } from "./contract";
 
-/** 서버 계산(growth-1)의 축 순서와 이름. 응답이 없을 때도 같은 틀을 그린다. */
+/** 서버 계산(growth-2)의 축 순서와 이름. 응답이 없을 때도 같은 틀을 그린다. */
 export const GROWTH_AXES = ["근력", "지구력", "회복력", "꾸준함", "활동량", "강도"] as const;
 const CENTER_X = 160, CENTER_Y = 150, RADIUS = 104, LABEL_RADIUS = 126;
 
@@ -15,7 +15,8 @@ export type RadarState = "loading" | "collecting" | "ready" | "unavailable";
 /**
  * 프로필 중앙의 성장 육각형.
  * - 기록이 3회 미만이거나 불러오지 못해도 틀과 축 이름은 항상 보여 준다.
- * - 계산할 수 없는 축(null)은 0점으로 꾸미지 않고 "자료 없음"으로 표시한다. 다각형은 해당 축을 중심에 둔다.
+ * - 서버는 모든 축을 최저 5점으로 보낸다(계산 자료가 없는 축 포함).
+ * - 값이 없는 축(null)이 오면 "자료 없음"으로 표시하고 다각형은 해당 축을 중심에 둔다.
  */
 export function GrowthRadar({ profile, state }: { profile: Profile | null; state: RadarState }) {
   const axes = GROWTH_AXES.map(name => profile?.axes.find(axis => axis.name === name) ?? { name, value: null, status: "insufficient" });

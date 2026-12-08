@@ -308,7 +308,7 @@ export function CycleProfileScreen(){
       <GrowthRadar profile={profile} state={signedOut?"unavailable":radarState}/>
       {signedOut?<p className="hm-helper">로그인하면 내 운동 기록으로 육각형을 채워요.</p>
       :loading?<p role="status" className="hm-helper">기록을 확인하고 있어요.</p>
-      :profile?.status==="collecting"?<p className="hm-helper">운동을 3회 마치면 육각형이 채워져요. 계산할 수 없는 항목은 0점이 아니라 &lsquo;자료 없음&rsquo;으로 보여 줘요.</p>
+      :profile?.status==="collecting"?<p className="hm-helper">운동을 3회 마치면 육각형이 채워져요. 계산할 자료가 아직 없는 항목은 기본 5점으로 보여 줘요.</p>
       :profile?<>
         <p className="hm-helper">{profile.note}</p>
         <p className="hm-helper">최근 7일 측정된 활동 {Math.round(profile.recent_active_ms/60000)}분 · 정자세 승급 {profile.promotions}회</p>
