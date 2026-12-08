@@ -17,7 +17,7 @@ type CameraMessage =
   | { type: "motion"; completed: boolean; moving: boolean; tracking: boolean };
 
 /** presenceOnly: 준비 화면용. 운동 자세와 상관없이 사람이 보이는지만 실시간으로 알리고 막대 사람을 그린다. 움직임 없음으로 멈추지 않는다. */
-export function PoseCamera({ rule, enabled, onRepetition, onPause, onTracking, resetWhenDisabled = false, presenceOnly = false, children, guide = "카메라를 정면에 고정하고 밝은 곳에서 운동해 주세요." }: { guide?: string; presenceOnly?: boolean; resetWhenDisabled?: boolean; onTracking?: (tracking: boolean) => void; children: ReactNode; rule: CameraRule; enabled: boolean; onRepetition: () => void; onPause: (reason: "manual" | "no_motion") => void }) {
+export function PoseCamera({ rule, enabled, onRepetition, onPause, onTracking, resetWhenDisabled = false, presenceOnly = false, children }: { presenceOnly?: boolean; resetWhenDisabled?: boolean; onTracking?: (tracking: boolean) => void; children: ReactNode; rule: CameraRule; enabled: boolean; onRepetition: () => void; onPause: (reason: "manual" | "no_motion") => void }) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const callbacks = useRef({ onRepetition, onPause, onTracking, enabled, resetWhenDisabled });
@@ -184,6 +184,5 @@ export function PoseCamera({ rule, enabled, onRepetition, onPause, onTracking, r
         {status === "unavailable" && (presenceOnly ? "인식 불가" : "판정 불가")}
       </p>
     </div>
-    {!presenceOnly && <p className="hm-helper">{guide}</p>}
   </section>;
 }

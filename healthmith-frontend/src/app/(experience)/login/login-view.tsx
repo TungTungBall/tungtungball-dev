@@ -4,9 +4,9 @@ import Image from "next/image";
 import Link from "next/link";
 import { useFormStatus } from "react-dom";
 import { signInWithGoogle, signOut } from "@/app/auth/actions";
-import { ArrowLeft, LoaderCircle, ShieldCheck, Sparkles } from "lucide-react";
+import { ArrowLeft, LoaderCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Gem } from "@/components/healthmith/gem";
+import { GemTrail } from "@/components/healthmith/gem-trail";
 import { PageIntro } from "@/components/healthmith/ui";
 import googleG from "@/components/healthmith/assets/google-g.png";
 import type { LoginPreviewState } from "@/lib/healthmith/login-preview";
@@ -35,20 +35,12 @@ export function LoginView({ initialState: state, configured, signedIn, nextPath 
 
   return <div className="hm-login">
     <Link href="/" className="hm-text-link hm-login-back"><ArrowLeft size={14} aria-hidden="true" />홈으로</Link>
-    <PageIntro eyebrow="YOUR GEM, YOUR JOURNEY" title={<>당신의 빛을,<br />이어서.</>} description={<>작은 움직임부터 빛나는 보석까지.<br />나만의 운동 여정을 시작해요.</>} />
-
-    <div className="hm-login-art">
-      <span className="hm-login-orbit" aria-hidden="true" />
-      <span className="hm-login-orbit is-outer" aria-hidden="true" />
-      <span className="hm-sparkle one" aria-hidden="true">✦</span>
-      <span className="hm-sparkle two" aria-hidden="true">✦</span>
-      <Gem state="pristine" label="나만의 여정을 상징하는 에메랄드 보석" />
-      <span className="hm-login-art-caption"><Sparkles size={12} aria-hidden="true" />하나의 계정, 나만의 보석함</span>
-    </div>
+    <PageIntro title="헬스미스 로그인" description="푸시업과 스쿼트를 하면서 보석을 다듬어요." />
+    <GemTrail />
 
     <section className="hm-login-connect" aria-labelledby="login-heading">
       <h2 id="login-heading">{signedIn ? "로그인되어 있어요" : "나의 여정으로 들어가기"}</h2>
-      <p className="hm-description">{signedIn ? "이제 나에게 맞는 운동을 준비해요." : "Google 계정으로 간편하게 시작해요."}</p>
+      {signedIn && <p className="hm-description">이제 나에게 맞는 운동을 준비해요.</p>}
       {!signedIn && message && <div className={`hm-login-status ${state === "error" || state === "expired" ? "is-error" : ""}`} role={pending ? "status" : "alert"} aria-atomic="true">
         <strong>{message.title}</strong><p>{message.description}</p>
       </div>}
@@ -60,9 +52,7 @@ export function LoginView({ initialState: state, configured, signedIn, nextPath 
         <GoogleButton disabled={!configured} loading={pending} />
       </form>}
       {pending && <Link className="hm-text-link hm-login-cancel" href="/login">로그인 취소</Link>}
-      <p className="hm-login-preview">Google 계정 인증 후 나의 여정으로 이어져요.</p>
+      <p className="hm-login-preview">비밀번호를 따로 만들지 않아요.</p>
     </section>
-
-    <div className="hm-login-reassurance"><ShieldCheck size={17} aria-hidden="true" /><p>별도의 비밀번호 입력 없이<br />Google 계정으로 시작하는 방식이에요.</p></div>
   </div>;
 }
