@@ -4,7 +4,7 @@ import {useCallback,useEffect,useRef,useState,type ReactNode} from "react";
 import {useRouter} from "next/navigation";
 import {ChevronRight} from "lucide-react";
 import {cycleCall} from "./actions";
-import {type Request,type Session,type Profile,type KeywordPreview,type Plan,keywordLabels} from "./contract";
+import {type Plan,type Request,type Session,type Profile,type KeywordPreview,keywordLabels} from "./contract";
 import {GrowthRadar,type RadarState} from "./growth-radar";
 import {loadDetailedSurvey} from "@/app/survey/detailed-actions";
 import {signOut} from "@/app/auth/actions";
@@ -15,14 +15,13 @@ import {Gem} from "@/components/healthmith/gem";
 import {GemTrail} from "@/components/healthmith/gem-trail";
 import {focusCueFor} from "@/lib/healthmith/focus-cues";
 
-const PUSHUP_RULE={method:"frontal-pushup"} as const;
-const SQUAT_RULE={method:"squat-knee-hip"} as const;
-/** 계획에 적힌 판정기를 쓴다. 판정기 정보가 없는 이전 계획은 푸시업이다. 객체를 고정해 카메라가 다시 시작되지 않게 한다. */
-const ruleFor=(plan?:Plan)=>plan?.counter==="squat-knee-hip"?SQUAT_RULE:PUSHUP_RULE;
-const isSquat=(plan?:Plan)=>plan?.family==="squat";
+import {ruleFor,cameraGuide} from "./camera-rules";
+import {isFrontalMethod} from "@/lib/healthmith/frontal-exercises";
+
 const noRepetition=()=>{};
+const isSquat=(plan?:Plan)=>plan?.family==="squat";
 const CONDITIONS=[["recommended","추천대로"],["light","가볍게"],["normal","보통"],["hard","강하게"]] as const;
-const FOCUSES=[["recommended","추천대로"],["upper","상체 · 푸시업"],["legs","하체 · 스쿼트"]] as const;
+const FOCUSES=[["recommended","추천대로"],["arms","팔 · 푸시업"],["legs","다리 · 스쿼트"],["core","코어 · 옆구리 굽히기"],["shoulder","어깨 · 양팔 올리기"],["chest","가슴 · 가슴 모으기"],["neck","목 · 고개 기울이기"]] as const;
 
 function FocusNote({exerciseId}:{exerciseId:string}){
   const cue=focusCueFor(exerciseId);
@@ -105,7 +104,7 @@ export function CycleHome(){
     if(c.ok)setRequest(c.data as Request|null);
     if(e.ok)setStarted((e.data as Session[]).map(s=>s.request_id));
     setLoading(false);});return()=>{alive=false;};},[]);
-  async function generate(){if(!survey)return;const value=await command.execute("generate",null,{survey_id:survey.id,survey_version:survey.version,condition,...(focus==="recommended"?{}:{focus})});if(value)router.push(`/prepare?requestId=${(value as Request).id}`);}
+  async function generate(){if(!survey)return;const value=await command.execute("generate",null,{survey_id:survey.id,survey_version:survey.version,catalog_version:"body-parts-v1",condition,...(focus==="recommended"?{}:{focus})});if(value)router.push(`/prepare?requestId=${(value as Request).id}`);}
   // 만들어 두고 아직 시작하지 않은 루틴만 다시 보여 준다. 이미 운동한 루틴은 기록 탭에 있다.
   const waiting=request&&(["queued","running"].includes(request.status)||(request.status==="succeeded"&&!started.includes(request.id)))?request:null;
   const resume=active?`/workout?cycleId=${active.id}`:null;
@@ -116,7 +115,7 @@ export function CycleHome(){
     {loading?<div className="hm-skeleton" role="status"><span className="sr-only">저장된 조건을 확인하고 있어요.</span><span/><span/><span/></div>
     :unauthorized?<>
       <GemTrail/>
-      <p className="hm-description">정면 카메라가 푸시업과 스쿼트를 세어 줘요. 다섯 단계를 마치면 보석이 완성돼요.</p>
+      <p className="hm-description">부위를 고르면 정면 카메라가 횟수를 세어 줘요. 다섯 단계를 마치면 보석이 완성돼요.</p>
       <LoginGate next="/" title="Google로 시작하기" description="로그인하면 조건과 기록이 계정에 저장되고, 다음 운동이 내 기록에 맞춰져요."/>
     </>
     :resume?<Panel tone="accent" title="하던 운동이 있어요"><p>횟수와 단계는 그대로 저장돼 있어요. 이어서 마무리해요.</p><Link className="hm-action" href={resume}>진행 중인 운동 이어 하기</Link></Panel>
@@ -125,7 +124,7 @@ export function CycleHome(){
       {waiting&&<Panel title={waiting.status==="succeeded"?"만들어 둔 루틴이 있어요":"루틴을 만들고 있어요"}><p>{waiting.status==="succeeded"?`${waiting.plan.exercise_name} ${waiting.plan.reps}회 × 5단계`:"준비 화면에서 카메라를 맞추는 동안 완성돼요."}</p><Link className="hm-action hm-action-secondary" href={`/prepare?requestId=${waiting.id}`}>이 루틴으로 준비하기</Link></Panel>}
       <InputOptions label="오늘 컨디션 (선택)" values={CONDITIONS.map(([,label])=>label)} selected={CONDITIONS.filter(([code])=>code===condition).map(([,label])=>label)} onChange={v=>setCondition(CONDITIONS.find(([,label])=>label===v)![0])}/>
       <InputOptions label="오늘 부위 (선택)" values={FOCUSES.map(([,label])=>label)} selected={FOCUSES.filter(([code])=>code===focus).map(([,label])=>label)} onChange={v=>setFocus(FOCUSES.find(([,label])=>label===v)![0])}/>
-      <p className="hm-helper">지금은 푸시업(무릎·정자세)과 맨몸 스쿼트를 지원해요. 스쿼트 인식은 아직 시험 중이에요. 제한 조건을 먼저 확인해요.</p>
+      <p className="hm-helper">팔·다리·코어·어깨·가슴·목 중 오늘 운동할 부위를 골라 주세요. 불편한 부위와 겹치는 동작은 제외해요.</p>
       <Panel title="내 운동 조건" action={<Link className="hm-chip-button" href={`/survey?id=${survey.id}`}>수정</Link>}>
         <ConditionSummary survey={survey}/>
         <Link className="hm-row-link" href={`/survey?id=${survey.id}&focus=limitations`}>새로 불편한 곳이 생겼어요<ChevronRight size={18} aria-hidden="true"/></Link>
@@ -150,7 +149,7 @@ export function CyclePrepare({id}:{id:string}){
   async function start(){if(!camera||!confirmed||!planReady)return;const s=await command.execute("start",id,{confirmed:true});if(s)router.push(`/workout?cycleId=${(s as Session).id}`);}
   if(errorCode==="UNAUTHORIZED"||command.code==="UNAUTHORIZED")return <section className="hm-cycle"><PageHead title="카메라 맞추기"/><LoginGate next={`/prepare?requestId=${id}`}/></section>;
   return <section className="hm-cycle hm-prepare">
-    <PageHead title="카메라 맞추기" description={isSquat(request?.plan)?"머리부터 발끝까지 화면에 들어오게 서 주세요.":"상체가 화면에 들어오게 앉거나 서 주세요."}/>
+    <PageHead title="카메라 맞추기" description={isFrontalMethod(request?.plan?.counter??"")?cameraGuide(request?.plan):isSquat(request?.plan)?"머리부터 발끝까지 화면에 들어오게 서 주세요.":"상체가 화면에 들어오게 앉거나 서 주세요."}/>
     {request&&!noCandidates&&!cameraFailed&&<PoseCamera key={cameraKey} presenceOnly rule={ruleFor(request.plan)} enabled onRepetition={noRepetition} onPause={()=>{setCameraFailed(true);setCamera(false);setPresent(false);}} onTracking={onTracking}><span>{present?"카메라에 잘 보여요":"화면 안에 들어와 주세요"}</span></PoseCamera>}
     {cameraFailed&&<Panel><p role="status">카메라 권한과 다른 앱의 사용 여부를 확인해 주세요. 카메라 확인 없이 운동을 시작하지 않아요.</p><button className="hm-action hm-action-secondary" onClick={()=>{setCameraKey(k=>k+1);setCameraFailed(false);}}>카메라 다시 켜기</button></Panel>}
     {planReady?<Panel>
@@ -199,6 +198,7 @@ export function CycleWorkout({id}:{id:string}){
     <header className="hm-page-head"><h1>{plan.exercise_name}</h1></header>
     <div className="hm-stage-head"><p className="hm-progress-title">보석 다듬기 {session.stage} / 5단계</p><GemTrail counts={session.counts} reps={plan.reps} current={session.stage}/></div>
     {measuring?<PoseCamera key={cameraKey} rule={ruleFor(plan)} enabled={!command.busy&&rest===0} resetWhenDisabled={rest>0} onRepetition={()=>void mutate("repetition")} onPause={()=>{pausePending.current=true;setHardwareStopped(true);}} onTracking={reportTracking}><strong className="hm-cycle-count"><b>{rest>0?rest:Math.max(0,plan.reps-session.counts[session.stage-1])}</b>{rest>0?"초 휴식":"회 남음"}</strong></PoseCamera>:<p role="status" className="hm-pending">{command.uncertain?"요청 결과를 확인할 때까지 측정을 멈췄어요.":"일시정지했어요. 횟수와 진행 단계는 그대로예요."}</p>}
+    {isFrontalMethod(plan.counter??"")&&<p className="hm-helper">{cameraGuide(plan)}</p>}
     {rest>0&&<Panel><p>다음 단계 {plan.reps}회 · 휴식 중에는 세지 않아요.</p><div className="hm-button-row"><button className="hm-action" disabled={command.busy} onClick={()=>void mutate("rest",{seconds:0})}>바로 시작</button><button className="hm-action hm-action-secondary" disabled={command.busy} onClick={()=>void mutate("rest",{seconds:Math.min(1800,rest+60)})}>1분 더 쉬기</button></div></Panel>}
     <FocusNote exerciseId={plan.exercise_id}/>
     <p className="hm-helper">{plan.instructions.stop}</p>
@@ -213,7 +213,7 @@ export function CycleWorkout({id}:{id:string}){
     <details className="hm-workout-tips"><summary>인식이 잘 안 되나요? 운동 팁</summary>
       <ul>
         <li>카메라를 고정하고 밝은 곳에서 운동해 주세요.</li>
-        {!isSquat(plan)&&<li>정면에서 상체가 화면 중앙에 오도록 맞춰 주세요.</li>}
+        {!isSquat(plan)&&!isFrontalMethod(plan.counter??"")&&<li>정면에서 상체가 화면 중앙에 오도록 맞춰 주세요.</li>}
         <li>{plan.instructions.start}</li>
         <li>{plan.instructions.mistake}</li>
       </ul>

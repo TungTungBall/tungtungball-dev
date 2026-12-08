@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { RepetitionCounter, type Landmark, type CameraRule } from "@/lib/healthmith/pose-counter";
 
 import { FrontalPushupCounter } from "@/lib/healthmith/frontal-pushup";
+import { FrontalExerciseCounter, isFrontalMethod, imagePlane } from "@/lib/healthmith/frontal-exercises";
 import { SquatCounter } from "@/lib/healthmith/squat-counter";
 import { drawSkeleton, hasPerson, PRESENCE_HOLD_MS } from "@/lib/healthmith/presence";
 
@@ -40,8 +41,8 @@ export function PoseCamera({ rule, enabled, onRepetition, onPause, onTracking, r
     };
     const method = "method" in rule ? rule.method : null;
     const frontal = method === "frontal-pushup";
-    // 스쿼트는 월드 좌표(data.points)를 쓴다. 정면 푸시업만 화면 좌표를 쓴다.
-    const counter = frontal ? new FrontalPushupCounter() : method === "squat-knee-hip" ? new SquatCounter() : method ? null : new RepetitionCounter(rule as Exclude<CameraRule, { method: string }>);
+    // 스쿼트·몸통·팔은 world, 푸시업은 normalized, 목은 종횡비를 보정한 normalized 좌표.
+    const counter = frontal ? new FrontalPushupCounter() : method === "squat-knee-hip" ? new SquatCounter() : method && isFrontalMethod(method) ? new FrontalExerciseCounter(method) : method ? null : new RepetitionCounter(rule as Exclude<CameraRule, { method: string }>);
     const pause = (reason: "manual" | "no_motion") => {
       if (disposed || paused) return;
       paused = true; ready = false; counter?.reset();
@@ -58,6 +59,7 @@ export function PoseCamera({ rule, enabled, onRepetition, onPause, onTracking, r
     const initTimeout = setTimeout(() => fail(), 30_000);
     async function start() {
       try {
+        if (method === "unsupported") throw new Error("Unsupported counter");
         if (!navigator.mediaDevices?.getUserMedia || typeof Worker === "undefined" || typeof createImageBitmap === "undefined") throw new Error();
         stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" }, audio: false });
         if (disposed || paused) { stream.getTracks().forEach((t) => t.stop()); return; }
@@ -110,7 +112,7 @@ export function PoseCamera({ rule, enabled, onRepetition, onPause, onTracking, r
           const result = data.type === "motion" && !counter
             ? data
             : data.type === "pose" && counter
-              ? counter.update(frontal ? data.normalized ?? [] : data.points, data.time)
+              ? counter.update(frontal ? data.normalized ?? [] : method === "frontal-neck-tilt" ? imagePlane(data.normalized ?? [],video.videoWidth/video.videoHeight) : data.points, data.time)
               : null;
           if (!result) return;
           lastResultTime = now;

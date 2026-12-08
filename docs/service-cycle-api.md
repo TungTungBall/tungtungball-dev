@@ -31,7 +31,7 @@
 
 | operation | 본문 | 결과 |
 | --- | --- | --- |
-| generate | survey_id, survey_version, condition(recommended/light/normal/hard) | 요청 id·상태·서버 plan |
+| generate | survey_id, survey_version, condition(recommended/light/normal/hard), focus?, catalog_version? | 요청 id·상태·서버 plan |
 | start | confirmed:true | 새 세션. succeeded이고 사전조사 버전이 같아야 함 |
 | repetition | version | 현재 단계 1회 증가. 멱등·450ms 간격·휴식 검증 |
 | tracking-lost | version | 횟수·단계는 그대로, 판정 누락 표시 |
@@ -39,6 +39,10 @@
 | rest | version, seconds(0~1800) | 0은 건너뛰기. 휴식 시작 이후 총 30분이 상한 |
 | stop | version, reason(pain/tracking/voluntary) | 기록 저장·보석 판정, 설문 skipped |
 | feedback | version, skip, effort, duration_feedback, satisfaction, comment, keywords | 완료 세션만 제출 또는 건너뛰기 |
+
+`focus`는 recommended(기본값) / arms / legs / core / shoulder / chest / neck이다. 기존 upper는 arms의 호환 별칭이다. 새 프론트는 `catalog_version: "body-parts-v1"`을 보낸다. core·shoulder·chest·neck을 직접 지정하려면 이 값이 필요하다. 누락하거나 다른 버전을 보내면 400이다. 이전 클라이언트가 저장된 우선 부위 때문에 모르는 판정기를 받지 않도록, 버전이 없는 recommended는 기존 푸시업·스쿼트 범위를 유지한다.
+
+새 버전의 recommended는 저장된 우선 부위에 core·shoulder·chest·neck이 있으면 그 목록 안에서 지난 운동 다음 부위부터 순환한다. 제한 조건에 걸린 후보를 건너뛰고, 전부 제외되면 NO_CANDIDATES다. 우선 부위가 팔·다리뿐이거나 비어 있으면 기존 교대 규칙을 사용한다. 한 요청에는 운동 한 종류·5단계가 들어간다. 상세 운동 ID·판정기는 [부위별 운동 구현 기록](body-part-exercises.md)을 따른다.
 
 feedback의 모든 키는 보내고 미응답은 null, comment는 빈 문자열, keywords는 빈 배열로 보낸다. effort=light/normal/hard, duration_feedback=short/normal/long, satisfaction=1~5다. 의견은 최대 500자다. 제출 후 수정은 지원하지 않는다. skip이면 전달된 설문 값은 저장하지 않는다.
 

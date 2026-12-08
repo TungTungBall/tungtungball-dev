@@ -48,4 +48,16 @@ class CycleIntegrationTest extends PostgresIntegrationSupport {
  @Test void restNeverExtendsPastThirtyMinutesFromStageBoundary(){var s=start(generate(survey("[]")).path("id").asString());String id=s.path("id").asString();ADMIN.sql("UPDATE private.cycle_sessions SET stage=2,rest_started_at=now()-interval '10 minutes',rest_until=now()+interval '1 minute' WHERE id=:id").bind("id",UUID.fromString(id)).then().block();s=call("rest",id,body("{\"version\":1,\"seconds\":1800}"));var start=java.time.Instant.parse(s.path("rest_started_at").asString());var until=java.time.Instant.parse(s.path("rest_until").asString());assertEquals(1800,java.time.Duration.between(start,until).toSeconds());client.post().uri("/api/v2/cycle/rest?id="+id).header("Idempotency-Key",UUID.randomUUID().toString()).bodyValue(body("{\"version\":2,\"seconds\":1801}")).exchange().expectStatus().isBadRequest();}
  @Test void workerRejectsChangedExerciseAndUnleasedResult(){var r=generate(survey("[]"));var job=worker("cycle_poll",body("{}"));var payload=mapper.createObjectNode().put("request_id",r.path("id").asString()).put("lease_token",job.path("lease_token").asString()).put("explanation","habit");var stages=payload.putArray("stages");for(int i=1;i<=5;i++)stages.addObject().put("stage_index",i).put("exercise_id","unauthorized_exercise").put("reps",3);assertFalse(worker("cycle_publish",payload).asBoolean());payload.remove("lease_token");assertFalse(worker("cycle_publish",payload).asBoolean());}
 
+ @Test void newExercisesRequireCapabilityAndSurviveWorkerSessionAndReadback(){
+  for(String focus:List.of("core","shoulder","chest","neck")) {
+   setup();String survey=survey("[]");
+   var input=mapper.createObjectNode().put("survey_id",survey).put("survey_version",1).put("condition","recommended").put("focus",focus);
+   client.post().uri("/api/v2/cycle/generate").header("Idempotency-Key",UUID.randomUUID().toString()).bodyValue(input).exchange().expectStatus().isBadRequest();
+   input.put("catalog_version","body-parts-v1");var job=call("generate",null,input);assertEquals(focus,job.path("plan").path("body_part").asString());
+   var session=start(job.path("id").asString());var id=session.path("id").asString();
+   session=call("repetition",id,body("{\"version\":1}"));assertEquals(1,session.path("counts").get(0).asInt());
+   session=call("tracking-lost",id,body("{\"version\":2}"));assertEquals(1,session.path("stage").asInt());assertEquals(1,session.path("counts").get(0).asInt());
+   var saved=mapper.readTree(client.get().uri("/api/v2/cycle/session?id="+id).exchange().expectStatus().isOk().expectBody(String.class).returnResult().getResponseBody());assertEquals(session,saved);
+  }
+ }
 }
