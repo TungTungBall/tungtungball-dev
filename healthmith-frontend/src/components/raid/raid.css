@@ -1,0 +1,59 @@
+/* 보석 토벌 화면. 앱의 검정·빨강 테마를 따르고 속성 색만 따로 쓴다. */
+.rd-wrap{padding:8px 0 32px;display:grid;gap:16px}
+.rd-wrap h1{font-size:28px;font-weight:800;line-height:1.3;letter-spacing:-.5px;margin:0}
+.rd-wrap h2{font-size:20px;font-weight:800;margin:0;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.rd-chip{display:inline-block;padding:0 8px;border-radius:999px;font-size:12px;font-weight:800;line-height:1.7;color:#0d0d0d;background:var(--c);white-space:nowrap}
+.rd-gems{display:flex;align-items:center;gap:14px;background:#151515;border:1px solid #363036;border-radius:3px;padding:14px 16px}
+.rd-gems b{display:block;font-size:30px;font-weight:800;color:#ff869d;line-height:1}
+.rd-gems span{font-size:14px;color:#cec8ce}
+.rd-gem{width:56px;height:56px}
+.rd-rules{margin:0;padding-left:20px;color:#e0dbe0;font-size:15px;line-height:1.7}
+.rd-next{background:#211116;border:1px solid #4a2b34;border-radius:3px;padding:14px 16px;display:grid;gap:4px}
+.rd-actions{display:grid;gap:8px}
+.rd-actions .hm-action{display:flex;align-items:center;justify-content:center;width:100%}
+.rd-book summary{cursor:pointer;font-weight:700;color:#ff869d;padding:6px 0}
+.rd-runes{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin:8px 0}
+.rd-runes div{display:grid;grid-template-columns:34px 1fr;column-gap:8px;align-items:center;background:#151515;border:1px solid #363036;border-radius:3px;padding:8px}
+.rd-runes svg{width:34px;height:34px;grid-row:span 2}
+.rd-runes b{font-size:14px}.rd-runes span{font-size:12px;color:#cec8ce}
+.rd-combos{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px;font-size:14px}
+.rd-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.rd-stats div{background:#151515;border:1px solid #363036;border-radius:3px;padding:12px;font-size:13px;color:#cec8ce}
+.rd-stats b{display:block;font-size:24px;color:#fff}
+/* 전투 */
+.rd-battle{position:relative;display:flex;flex-direction:column;gap:8px;height:calc(100dvh - 96px);min-height:560px;padding-bottom:8px}
+.rd-hud{display:flex;align-items:center;gap:8px}
+.rd-icon{width:44px;height:44px;flex:none;display:grid;place-items:center;border-radius:3px;background:#151515;border:1px solid #363036;color:#fff}
+.rd-gemcount{display:flex;align-items:center;gap:4px;font-size:18px;color:#ff869d}
+.rd-gem-sm{width:28px;height:28px}
+.rd-hp{flex:1;height:20px;border-radius:3px;background:#261017;position:relative;overflow:hidden;border:1px solid #4a2b34}
+.rd-hp i{position:absolute;inset:0 auto 0 0;background:linear-gradient(180deg,#ff6f8a,#d82045);transition:width .3s}
+.rd-hp span{position:absolute;inset:0;display:grid;place-items:center;font-size:12px;font-weight:800;text-shadow:0 1px 2px #000}
+.rd-fig{position:relative;flex:1 1 40%;min-height:220px;border-radius:3px;overflow:hidden;border:1px solid #4a2b34}
+.rd-fig canvas,.rd-pad canvas{position:absolute;inset:0;width:100%;height:100%}
+.rd-foe{position:absolute;left:10px;right:10px;top:8px;display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:12px}
+.rd-foe b{font-size:18px;font-weight:800;text-shadow:0 2px 8px #000}
+.rd-aff{display:inline-flex;align-items:center;gap:3px;background:rgba(0,0,0,.6);border-radius:999px;padding:1px 3px 1px 8px;color:#cec8ce}
+.rd-bars{flex-basis:100%;display:grid;gap:4px}
+.rd-bars div{height:10px;border-radius:2px;background:rgba(0,0,0,.6);overflow:hidden}
+.rd-bars div i{display:block;height:100%;background:linear-gradient(180deg,#ff8a7a,#d82045);transition:width .25s}
+.rd-bars .rd-atk{height:5px}.rd-bars .rd-atk i{background:#ffd27a;transition:none}
+.rd-bars .rd-atk.is-warn i{background:#ff4d6d}.rd-bars .rd-atk.is-warn{box-shadow:0 0 10px #ff4d6d}
+.rd-sts{flex-basis:100%;display:flex;gap:4px;flex-wrap:wrap;min-height:20px}
+.rd-sts span{padding:0 8px;border-radius:999px;background:rgba(0,0,0,.7);border:1px solid var(--c);color:var(--c);font-weight:700;line-height:1.7}
+.rd-link{position:absolute;left:10px;right:10px;bottom:10px;background:rgba(0,0,0,.75);border:1px solid #4a2b34;border-radius:3px;padding:6px 10px 9px;font-size:13px;display:flex;flex-wrap:wrap;align-items:center;gap:4px;overflow:hidden}
+.rd-link i{position:absolute;left:0;bottom:0;height:3px;background:#ff4d6d}
+.rd-banner{position:absolute;inset:auto 0 40%;text-align:center;font-size:28px;font-weight:800;text-shadow:0 0 16px currentColor,0 3px 10px #000;pointer-events:none}
+.rd-spells{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px}
+.rd-stone{position:relative;aspect-ratio:1/1.1;display:grid;place-items:center;padding:2px;border-radius:3px;background:#151515;border:1px solid #363036;overflow:hidden}
+.rd-stone svg{width:72%;height:auto;filter:drop-shadow(0 0 4px var(--g))}
+.rd-stone i{position:absolute;inset:0;background:conic-gradient(rgba(0,0,0,.78) calc(var(--p)*360deg),transparent 0)}
+.rd-stone.is-combo{box-shadow:0 0 0 2px var(--cc),0 0 12px var(--cc)}
+.rd-pad{position:relative;flex:1 1 40%;min-height:220px;border-radius:3px;background:radial-gradient(90% 75% at 40% 25%,#241a1d,#151112 60%,#0c0a0b);border:1px solid #363036;touch-action:none;transition:box-shadow .2s}
+.rd-pad canvas{touch-action:none}
+.rd-pad.is-hurt{box-shadow:inset 0 0 0 3px #ff4d6d,inset 0 0 40px rgba(255,77,109,.4)}
+.rd-toast,.rd-pending{position:absolute;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.85);border:1px solid #4a2b34;border-radius:999px;padding:6px 14px;font-size:14px;font-weight:700;white-space:nowrap;pointer-events:none;max-width:94%;overflow:hidden;text-overflow:ellipsis}
+.rd-toast{top:12px}.rd-pending{bottom:12px;color:#ff869d}
+.rd-modal{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.7);display:grid;place-items:center;padding:16px}
+.rd-modal>div{width:min(420px,100%);background:#151515;border:1px solid #4a2b34;border-radius:3px;padding:20px;display:grid;gap:12px}
+@media (prefers-reduced-motion:reduce){.rd-bars .rd-atk.is-warn{box-shadow:none}}

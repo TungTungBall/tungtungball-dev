@@ -12,6 +12,8 @@ import {type IntakeDetail,fromIntakeAnswers} from "@/lib/healthmith/intake-contr
 import {PoseCamera} from "@/components/healthmith/pose-camera";
 import {InputOptions} from "@/components/healthmith/input-options";
 import {Gem} from "@/components/healthmith/gem";
+import {GemTrail} from "@/components/healthmith/gem-trail";
+import {focusCueFor} from "@/lib/healthmith/focus-cues";
 
 const PUSHUP_RULE={method:"frontal-pushup"} as const;
 const SQUAT_RULE={method:"squat-knee-hip"} as const;
@@ -19,9 +21,17 @@ const SQUAT_RULE={method:"squat-knee-hip"} as const;
 const ruleFor=(plan?:Plan)=>plan?.counter==="squat-knee-hip"?SQUAT_RULE:PUSHUP_RULE;
 const isSquat=(plan?:Plan)=>plan?.family==="squat";
 const noRepetition=()=>{};
-const GOAL_LABELS:Record<string,string>={fitness:"체력 기르기",strength:"근력 키우기",weight_management:"체중 관리",habit:"운동 습관"};
 const CONDITIONS=[["recommended","추천대로"],["light","가볍게"],["normal","보통"],["hard","강하게"]] as const;
 const FOCUSES=[["recommended","추천대로"],["upper","상체 · 푸시업"],["legs","하체 · 스쿼트"]] as const;
+
+function FocusNote({exerciseId}:{exerciseId:string}){
+  const cue=focusCueFor(exerciseId);
+  if(!cue)return null;
+  return <div className="hm-cue" role="note" aria-label="이 감각에 집중해요">
+    <p className="hm-cue-title">이 감각에 집중해요</p>
+    <dl><dt>내려갈 때</dt><dd>{cue.down}</dd><dt>올라올 때</dt><dd>{cue.up}</dd></dl>
+  </div>;
+}
 
 function useCommand(){
   const [busy,setBusy]=useState(false),[message,setMessage]=useState<string|null>(null),[uncertain,setUncertain]=useState(false),[code,setCode]=useState<string|null>(null);
@@ -45,8 +55,8 @@ function useCommand(){
 /** 오류 문장만 보여 준다. 로그인 문제는 LoginGate가 따로 맡는다. */
 function ErrorNote({message}:{message:string|null}){return message?<p role="alert" className="hm-error">{message}</p>:null;}
 
-function PageHead({eyebrow,title,description}:{eyebrow:string;title:string;description?:string}){
-  return <header className="hm-page-head"><p className="hm-eyebrow">{eyebrow}</p><h1>{title}</h1>{description&&<p className="hm-description">{description}</p>}</header>;
+function PageHead({title,description}:{title:string;description?:string}){
+  return <header className="hm-page-head"><h1>{title}</h1>{description&&<p className="hm-description">{description}</p>}</header>;
 }
 
 function Panel({title,action,children,tone}:{title?:string;action?:ReactNode;children:ReactNode;tone?:"accent"}){
@@ -57,7 +67,7 @@ function Panel({title,action,children,tone}:{title?:string;action?:ReactNode;chi
 }
 
 /** 로그인이 필요할 때 오류 문장 대신 보여 주는 안내. 로그인 후 지금 화면으로 돌아온다. */
-function LoginGate({next,title="로그인이 필요해요",description="운동 조건과 기록은 Google 계정에 안전하게 저장돼요."}:{next:string;title?:string;description?:string}){
+function LoginGate({next,title="로그인이 필요해요",description="운동 조건과 기록이 Google 계정에 저장돼요."}:{next:string;title?:string;description?:string}){
   return <Panel tone="accent"><h2>{title}</h2><p>{description}</p><Link className="hm-action" href={`/login?next=${encodeURIComponent(next)}`}>Google로 로그인</Link></Panel>;
 }
 
@@ -77,7 +87,7 @@ function RecordRow({session}:{session:Session}){
   const total=session.counts.reduce((a,b)=>a+b,0);
   const reached=session.counts.filter(c=>c>=session.request.plan.reps).length;
   const status=!session.ended_at?"진행 중":session.status==="completed"?`${reached}/5단계 달성`:"중간에 마침";
-  return <Link className="hm-record-item" href={session.ended_at?`/workout/complete?cycleId=${session.id}`:`/workout?cycleId=${session.id}`}>
+  return <Link className="hm-record-item" href={session.ended_at?`/records?cycleId=${session.id}`:`/workout?cycleId=${session.id}`}>
     <span className="hm-record-main"><strong>{session.request.plan.exercise_name}</strong><span>{new Date(session.started_at).toLocaleDateString("ko-KR",{month:"long",day:"numeric",weekday:"short"})} · {status}</span></span>
     <span className="hm-record-count">{total}회</span><ChevronRight size={18} aria-hidden="true"/>
   </Link>;
@@ -102,28 +112,25 @@ export function CycleHome(){
   const unauthorized=signedOut||command.code==="UNAUTHORIZED";
 
   return <section className="hm-cycle hm-home">
-    <PageHead eyebrow="오늘의 운동" title="오늘도 한 단계씩." description="내 조건으로 만들고, 내 속도로 운동해요."/>
+    <PageHead title="오늘도 한 단계씩."/>
     {loading?<div className="hm-skeleton" role="status"><span className="sr-only">저장된 조건을 확인하고 있어요.</span><span/><span/><span/></div>
     :unauthorized?<>
-      <div className="hm-home-art" aria-hidden="true"><Gem state="polished"/></div>
-      <ol className="hm-steps">
-        <li><strong>내 조건 입력</strong><span>목표·경험·불편한 부위를 한 번만 알려 주세요.</span></li>
-        <li><strong>카메라로 횟수 세기</strong><span>정면 카메라가 푸시업과 스쿼트를 세어 줘요.</span></li>
-        <li><strong>보석 다듬기</strong><span>5단계를 마치면 보석이 완성돼요.</span></li>
-      </ol>
+      <GemTrail/>
+      <p className="hm-description">정면 카메라가 푸시업과 스쿼트를 세어 줘요. 다섯 단계를 마치면 보석이 완성돼요.</p>
       <LoginGate next="/" title="Google로 시작하기" description="로그인하면 조건과 기록이 계정에 저장되고, 다음 운동이 내 기록에 맞춰져요."/>
     </>
     :resume?<Panel tone="accent" title="하던 운동이 있어요"><p>횟수와 단계는 그대로 저장돼 있어요. 이어서 마무리해요.</p><Link className="hm-action" href={resume}>진행 중인 운동 이어 하기</Link></Panel>
     :!survey?<Panel tone="accent" title="먼저 내 운동 조건을 알려 주세요"><p>목표·경험·불편한 부위를 1분 안에 입력해요. 한 번 입력하면 다음부터 바로 시작할 수 있어요.</p><Link className="hm-action" href="/survey">내 운동 조건 입력하기</Link></Panel>
     :<>
       {waiting&&<Panel title={waiting.status==="succeeded"?"만들어 둔 루틴이 있어요":"루틴을 만들고 있어요"}><p>{waiting.status==="succeeded"?`${waiting.plan.exercise_name} ${waiting.plan.reps}회 × 5단계`:"준비 화면에서 카메라를 맞추는 동안 완성돼요."}</p><Link className="hm-action hm-action-secondary" href={`/prepare?requestId=${waiting.id}`}>이 루틴으로 준비하기</Link></Panel>}
+      <InputOptions label="오늘 컨디션 (선택)" values={CONDITIONS.map(([,label])=>label)} selected={CONDITIONS.filter(([code])=>code===condition).map(([,label])=>label)} onChange={v=>setCondition(CONDITIONS.find(([,label])=>label===v)![0])}/>
+      <InputOptions label="오늘 부위 (선택)" values={FOCUSES.map(([,label])=>label)} selected={FOCUSES.filter(([code])=>code===focus).map(([,label])=>label)} onChange={v=>setFocus(FOCUSES.find(([,label])=>label===v)![0])}/>
+      <p className="hm-helper">지금은 푸시업(무릎·정자세)과 맨몸 스쿼트를 지원해요. 스쿼트 인식은 아직 시험 중이에요. 제한 조건을 먼저 확인해요.</p>
       <Panel title="내 운동 조건" action={<Link className="hm-chip-button" href={`/survey?id=${survey.id}`}>수정</Link>}>
         <ConditionSummary survey={survey}/>
-        <Link className="hm-inline-button" href={`/survey?id=${survey.id}&focus=limitations`}>새로 불편한 곳이 생겼어요<ChevronRight size={16} aria-hidden="true"/></Link>
+        <Link className="hm-row-link" href={`/survey?id=${survey.id}&focus=limitations`}>새로 불편한 곳이 생겼어요<ChevronRight size={18} aria-hidden="true"/></Link>
       </Panel>
-      <InputOptions label="오늘 컨디션 · 선택" values={CONDITIONS.map(([,label])=>label)} selected={CONDITIONS.filter(([code])=>code===condition).map(([,label])=>label)} onChange={v=>setCondition(CONDITIONS.find(([,label])=>label===v)![0])}/>
-      <InputOptions label="오늘 부위 · 선택" values={FOCUSES.map(([,label])=>label)} selected={FOCUSES.filter(([code])=>code===focus).map(([,label])=>label)} onChange={v=>setFocus(FOCUSES.find(([,label])=>label===v)![0])}/>
-      <p className="hm-helper">지금은 푸시업(무릎·정자세)과 맨몸 스쿼트를 지원해요. 스쿼트 인식은 아직 시험 중이에요. 제한 조건을 먼저 확인해요.</p>
+      <Link className="hm-row-link" href="/raid"><span><strong>보석 토벌</strong><span>모은 보석으로 룬을 새겨 적을 물리쳐요</span></span><ChevronRight size={18} aria-hidden="true"/></Link>
       <div className="hm-cta hm-sticky-cta">
         <button className="hm-action" disabled={command.busy} onClick={generate}>{command.busy?"준비 중":command.uncertain?"생성 요청 다시 확인":"루틴 만들고 카메라 준비"}</button>
       </div>
@@ -141,14 +148,15 @@ export function CyclePrepare({id}:{id:string}){
   // 화면 표시는 지금 사람이 보이는지 그대로 따른다. 시작 버튼은 한 번 인식된 뒤 유지해 버튼을 누르러 움직여도 깜빡이지 않게 한다.
   const onTracking=useCallback((t:boolean)=>{setPresent(t);if(t)setCamera(true);},[]);
   async function start(){if(!camera||!confirmed||!planReady)return;const s=await command.execute("start",id,{confirmed:true});if(s)router.push(`/workout?cycleId=${(s as Session).id}`);}
-  if(errorCode==="UNAUTHORIZED"||command.code==="UNAUTHORIZED")return <section className="hm-cycle"><PageHead eyebrow="운동 준비" title="카메라를 맞춰 주세요."/><LoginGate next={`/prepare?requestId=${id}`}/></section>;
+  if(errorCode==="UNAUTHORIZED"||command.code==="UNAUTHORIZED")return <section className="hm-cycle"><PageHead title="카메라 맞추기"/><LoginGate next={`/prepare?requestId=${id}`}/></section>;
   return <section className="hm-cycle hm-prepare">
-    <PageHead eyebrow="운동 준비" title="카메라를 맞춰 주세요." description={isSquat(request?.plan)?"머리부터 발끝까지 화면에 들어오게 서 주세요.":"상체가 화면에 들어오게 앉거나 서 주세요."}/>
+    <PageHead title="카메라 맞추기" description={isSquat(request?.plan)?"머리부터 발끝까지 화면에 들어오게 서 주세요.":"상체가 화면에 들어오게 앉거나 서 주세요."}/>
     {request&&!noCandidates&&!cameraFailed&&<PoseCamera key={cameraKey} presenceOnly rule={ruleFor(request.plan)} enabled onRepetition={noRepetition} onPause={()=>{setCameraFailed(true);setCamera(false);setPresent(false);}} onTracking={onTracking}><span>{present?"카메라에 잘 보여요":"화면 안에 들어와 주세요"}</span></PoseCamera>}
     {cameraFailed&&<Panel><p role="status">카메라 권한과 다른 앱의 사용 여부를 확인해 주세요. 카메라 확인 없이 운동을 시작하지 않아요.</p><button className="hm-action hm-action-secondary" onClick={()=>{setCameraKey(k=>k+1);setCameraFailed(false);}}>카메라 다시 켜기</button></Panel>}
     {planReady?<Panel>
-        <div className="hm-plan-title"><p className="hm-panel-label">오늘의 루틴</p><h2>{request.plan.exercise_name}</h2></div>
+        <h2>{request.plan.exercise_name}</h2>
         <ul className="hm-plan-facts"><li><strong>{request.plan.reps}회</strong><span>× 5단계</span></li><li><strong>{request.plan.rest_seconds}초</strong><span>휴식</span></li><li><strong>약 {Math.ceil(request.plan.estimated_seconds/60)}분</strong><span>예상</span></li></ul>
+        <FocusNote exerciseId={request.plan.exercise_id}/>
         {isSquat(request.plan)&&<p className="hm-helper">스쿼트 인식은 시험 중이에요.</p>}
         <details className="hm-plan-details"><summary>시작 자세 · 중단 조건 · 추천 이유</summary><p>{request.plan.instructions.start}</p><p>{request.plan.instructions.mistake}</p><p>{request.plan.instructions.stop}</p><p>{request.plan.reason}</p>{request.explanation&&<p>{request.explanation}</p>}</details>
       </Panel>
@@ -182,19 +190,34 @@ export function CycleWorkout({id}:{id:string}){
   useEffect(()=>{if(lost.current&&!command.busy&&!command.uncertain&&session&&!session.tracking_lost){lost.current=false;void mutate("tracking-lost");}},[tracking,command.busy,command.uncertain,session,mutate]);
   useEffect(()=>{if(pausePending.current&&!command.busy&&!command.uncertain&&session?.status==="active"){pausePending.current=false;void Promise.resolve().then(()=>mutate("pause"));}},[command.busy,command.uncertain,session,hardwareStopped,mutate]);
   const rest=session?.rest_until?Math.max(0,Math.ceil((Date.parse(session.rest_until)-now)/1000)):0;
-  if(!session)return <section className="hm-cycle">{error?<><PageHead eyebrow="운동" title="운동을 불러오지 못했어요."/><ErrorNote message={error}/><Link className="hm-action" href="/">홈으로</Link></>:<p role="status" className="hm-pending">운동을 불러오고 있어요.</p>}</section>;
+  if(!session)return <section className="hm-cycle">{error?<><PageHead title="운동을 불러오지 못했어요."/><ErrorNote message={error}/><Link className="hm-action" href="/">홈으로</Link></>:<p role="status" className="hm-pending">운동을 불러오고 있어요.</p>}</section>;
   const plan=session.request.plan;
+  const measuring=session.status==="active"&&!command.uncertain&&!hardwareStopped;
   return <section className="hm-cycle hm-workout">
-    <header className="hm-page-head"><p className="hm-eyebrow">{GOAL_LABELS[plan.goal]}</p><h1>{plan.exercise_name}</h1></header>
-    <div className="hm-stage-head"><p className="hm-progress-title">보석 다듬기 {session.stage} / 5단계</p><div className="hm-form-progress" aria-label={`${session.stage} / 5단계`}>{session.counts.map((c,i)=><span key={i} className={c>=plan.reps?"is-current":""}/>)}</div></div>
-    {session.status==="active"&&!command.uncertain&&!hardwareStopped?<PoseCamera key={cameraKey} rule={ruleFor(plan)} enabled={!command.busy&&rest===0} resetWhenDisabled={rest>0} onRepetition={()=>void mutate("repetition")} onPause={()=>{pausePending.current=true;setHardwareStopped(true);}} onTracking={reportTracking}><strong className="hm-cycle-count">{rest>0?`${rest}초 휴식`:`${Math.max(0,plan.reps-session.counts[session.stage-1])}회 남음`}</strong></PoseCamera>:<p role="status" className="hm-pending">{command.uncertain?"요청 결과를 확인할 때까지 측정을 멈췄어요.":"일시정지했어요. 횟수와 진행 단계는 그대로예요."}</p>}
+    {/* 카메라가 켜져 있으면 첫 화면은 카메라와 안내만 두고 버튼·운동 팁은 스크롤해서 연다. 멈춘 동안에는 버튼까지 모아 보여 준다. */}
+    <div className={`hm-workout-view${measuring?" is-measuring":""}`}>
+    <header className="hm-page-head"><h1>{plan.exercise_name}</h1></header>
+    <div className="hm-stage-head"><p className="hm-progress-title">보석 다듬기 {session.stage} / 5단계</p><GemTrail counts={session.counts} reps={plan.reps} current={session.stage}/></div>
+    {measuring?<PoseCamera key={cameraKey} rule={ruleFor(plan)} enabled={!command.busy&&rest===0} resetWhenDisabled={rest>0} onRepetition={()=>void mutate("repetition")} onPause={()=>{pausePending.current=true;setHardwareStopped(true);}} onTracking={reportTracking}><strong className="hm-cycle-count"><b>{rest>0?rest:Math.max(0,plan.reps-session.counts[session.stage-1])}</b>{rest>0?"초 휴식":"회 남음"}</strong></PoseCamera>:<p role="status" className="hm-pending">{command.uncertain?"요청 결과를 확인할 때까지 측정을 멈췄어요.":"일시정지했어요. 횟수와 진행 단계는 그대로예요."}</p>}
     {rest>0&&<Panel><p>다음 단계 {plan.reps}회 · 휴식 중에는 세지 않아요.</p><div className="hm-button-row"><button className="hm-action" disabled={command.busy} onClick={()=>void mutate("rest",{seconds:0})}>바로 시작</button><button className="hm-action hm-action-secondary" disabled={command.busy} onClick={()=>void mutate("rest",{seconds:Math.min(1800,rest+60)})}>1분 더 쉬기</button></div></Panel>}
+    <FocusNote exerciseId={plan.exercise_id}/>
     <p className="hm-helper">{plan.instructions.stop}</p>
-    {command.uncertain?<button className="hm-action" onClick={()=>void command.retry().then(v=>{if(v)accept(v as Session);})}>이전 요청 결과 다시 확인</button>:<>
-      <button className="hm-action hm-action-secondary" disabled={command.busy} onClick={()=>{if(session.status==="paused")setCameraKey(k=>k+1);void mutate(session.status==="paused"?"resume":"pause");}}>{session.status==="paused"?"다시 시작":"일시정지"}</button>
-      <div className="hm-button-row"><button className="hm-action hm-action-danger" disabled={command.busy} onClick={()=>void mutate("stop",{reason:"pain"})}>아파서 멈추기</button><button className="hm-action hm-action-secondary" disabled={command.busy} onClick={()=>void mutate("stop",{reason:session.tracking_lost?"tracking":"voluntary"})}>여기까지 운동하기</button></div>
-    </>}
+    {command.uncertain?<button className="hm-action" onClick={()=>void command.retry().then(v=>{if(v)accept(v as Session);})}>이전 요청 결과 다시 확인</button>
+    :measuring&&<p className="hm-scroll-hint">아래로 내리면 일시정지·멈추기 버튼이 있어요 ↓</p>}
     <ErrorNote message={command.message||error}/>{command.message&&!command.uncertain&&<button className="hm-action hm-action-secondary" onClick={()=>void reload()}>저장된 상태 다시 불러오기</button>}
+    </div>
+    {!command.uncertain&&<div className="hm-workout-actions">
+      <button className="hm-action hm-action-secondary" disabled={command.busy} onClick={()=>{if(session.status==="paused")setCameraKey(k=>k+1);void mutate(session.status==="paused"?"resume":"pause");}}>{session.status==="paused"?"다시 시작":"일시정지"}</button>
+      <button className="hm-action hm-action-danger" disabled={command.busy} onClick={()=>void mutate("stop",{reason:"pain"})}>아파서 멈추기</button><button className="hm-action hm-action-secondary" disabled={command.busy} onClick={()=>void mutate("stop",{reason:session.tracking_lost?"tracking":"voluntary"})}>여기까지 운동하기</button>
+    </div>}
+    <details className="hm-workout-tips"><summary>인식이 잘 안 되나요? 운동 팁</summary>
+      <ul>
+        <li>카메라를 고정하고 밝은 곳에서 운동해 주세요.</li>
+        {!isSquat(plan)&&<li>정면에서 상체가 화면 중앙에 오도록 맞춰 주세요.</li>}
+        <li>{plan.instructions.start}</li>
+        <li>{plan.instructions.mistake}</li>
+      </ul>
+    </details>
   </section>;
 }
 
@@ -207,12 +230,12 @@ export function CycleComplete({id}:{id:string}){
   function toggle(k:string){setKeywords(v=>v.includes(k)?v.filter(x=>x!==k):[...v.filter(x=>!(k==="more_rest"&&x==="less_rest")&&!(k==="less_rest"&&x==="more_rest")),k]);}
   async function inspect(){const r=await cycleCall("keywords/preview",null,{comment});if(r.ok){setPreview(r.data as KeywordPreview);setReviewed(true);}else setError(r.message);}
   async function submit(skip:boolean){if(!session)return;if(!skip&&comment.trim()&&!reviewed){setError("자유 의견에서 반영할 내용을 먼저 확인해 주세요.");return;}const r=await command.execute("feedback",id,{version:session.version,skip,effort:skip?null:effort,duration_feedback:skip?null:duration,satisfaction:skip?null:score,comment:skip?"":comment,keywords:skip?[]:keywords});if(r)setSession(r as Session);}
-  if(!session)return <section className="hm-cycle">{error?<><PageHead eyebrow="오늘의 기록" title="결과를 불러오지 못했어요."/><ErrorNote message={error}/><Link className="hm-action" href="/records">기록으로 가기</Link></>:<p role="status" className="hm-pending">결과를 불러오고 있어요.</p>}</section>;
-  if(!["completed","stopped"].includes(session.status))return <section className="hm-cycle"><PageHead eyebrow="오늘의 기록" title="아직 운동 중이에요." description="횟수와 단계는 그대로 저장돼 있어요."/><Link className="hm-action" href={`/workout?cycleId=${id}`}>이어서 운동하기</Link></section>;
+  if(!session)return <section className="hm-cycle">{error?<><PageHead title="결과를 불러오지 못했어요."/><ErrorNote message={error}/><Link className="hm-action" href="/records">기록으로 가기</Link></>:<p role="status" className="hm-pending">결과를 불러오고 있어요.</p>}</section>;
+  if(!["completed","stopped"].includes(session.status))return <section className="hm-cycle"><PageHead title="아직 운동 중이에요." description="횟수와 단계는 그대로 저장돼 있어요."/><Link className="hm-action" href={`/workout?cycleId=${id}`}>이어서 운동하기</Link></section>;
   const reached=session.counts.filter(c=>c>=session.request.plan.reps).length;
   const asking=session.status==="completed"&&session.feedback_status==="pending";
   return <section className="hm-cycle">
-    <PageHead eyebrow="오늘의 기록" title={session.status==="completed"?"다섯 단계 완료.":"오늘은 여기까지."}/>
+    <PageHead title={session.status==="completed"?"다섯 단계 완료.":"오늘은 여기까지."}/>
     <Panel tone="accent">
       <div className="hm-result">
         {session.gem&&<Gem state={session.gem==="polished"?"polished":"matte"}/>}
@@ -239,6 +262,35 @@ export function CycleComplete({id}:{id:string}){
   </section>;
 }
 
+/* ── 지난 기록 상세 ─────────────────────────────────────── */
+
+const STOP_LABELS:Record<string,string>={pain:"통증으로 멈춤",tracking:"카메라 인식이 끊겨 멈춤",voluntary:"중간에 마침"};
+
+/** 기록 목록에서 여는 읽기 전용 화면. 설문과 다음 운동 안내는 운동 직후의 완료 화면(CycleComplete)에만 둔다. */
+export function CycleRecordDetail({id}:{id:string}){
+  const [session,setSession]=useState<Session|null>(null),[error,setError]=useState<string|null>(null),[signedOut,setSignedOut]=useState(false);
+  useEffect(()=>{let alive=true;cycleCall("session",id).then(r=>{if(!alive)return;if(r.ok&&r.data)setSession(r.data as Session);else if(!r.ok&&r.code==="UNAUTHORIZED")setSignedOut(true);else setError(r.ok?"기록을 찾을 수 없어요.":r.message);});return()=>{alive=false;};},[id]);
+  const back=<Link className="hm-action hm-action-secondary" href="/records">기록 목록으로</Link>;
+  if(signedOut)return <section className="hm-cycle"><PageHead title="운동 기록"/><LoginGate next={`/records?cycleId=${id}`}/></section>;
+  if(!session)return <section className="hm-cycle">{error?<><PageHead title="기록을 불러오지 못했어요."/><ErrorNote message={error}/>{back}</>:<p role="status" className="hm-pending">기록을 불러오고 있어요.</p>}</section>;
+  if(!session.ended_at)return <section className="hm-cycle"><PageHead title="아직 운동 중이에요." description="횟수와 단계는 그대로 저장돼 있어요."/><Link className="hm-action" href={`/workout?cycleId=${id}`}>이어서 운동하기</Link>{back}</section>;
+  const plan=session.request.plan,started=new Date(session.started_at);
+  const reached=session.counts.filter(c=>c>=plan.reps).length;
+  return <section className="hm-cycle">
+    <PageHead title={started.toLocaleDateString("ko-KR",{month:"long",day:"numeric",weekday:"short"})} description={`${started.toLocaleTimeString("ko-KR",{hour:"numeric",minute:"2-digit"})} 시작 · ${session.status==="completed"?"다섯 단계를 마침":STOP_LABELS[session.stop_reason??""]??"중간에 마침"}`}/>
+    <Panel tone="accent">
+      <div className="hm-result">
+        {session.gem&&<Gem state={session.gem==="polished"?"polished":"matte"}/>}
+        <div><strong className="hm-cycle-count">{session.counts.reduce((a,b)=>a+b,0)}회</strong><p>{plan.exercise_name} · {reached}/5단계 달성</p></div>
+      </div>
+    </Panel>
+    <Panel title="단계별 횟수" action={<span className="hm-badge">목표 {plan.reps}회</span>}>
+      <GemTrail counts={session.counts} reps={plan.reps} showCounts/>
+    </Panel>
+    {back}
+  </section>;
+}
+
 /* ── 프로필 ─────────────────────────────────────────────── */
 
 export function CycleProfileScreen(){
@@ -251,14 +303,13 @@ export function CycleProfileScreen(){
     setLoading(false);});return()=>{alive=false;};},[]);
   const radarState:RadarState=loading?"loading":!profile?"unavailable":profile.status==="collecting"?"collecting":"ready";
   return <section className="hm-cycle hm-profile">
-    <PageHead eyebrow="나의 운동" title="조금씩 쌓이는 변화."/>
+    <PageHead title="프로필"/>
     <Panel title="성장 육각형" action={profile&&<span className="hm-badge">{profile.status==="collecting"?`${profile.sample_count} / 3회`:`기록 ${profile.sample_count}회`}</span>}>
       <GrowthRadar profile={profile} state={signedOut?"unavailable":radarState}/>
       {signedOut?<p className="hm-helper">로그인하면 내 운동 기록으로 육각형을 채워요.</p>
       :loading?<p role="status" className="hm-helper">기록을 확인하고 있어요.</p>
       :profile?.status==="collecting"?<p className="hm-helper">운동을 3회 마치면 육각형이 채워져요. 계산할 수 없는 항목은 0점이 아니라 &lsquo;자료 없음&rsquo;으로 보여 줘요.</p>
       :profile?<>
-        <ul className="hm-axis-list">{profile.axes.map(a=><li key={a.name} className={a.value===null?"is-missing":""}><span>{a.name}</span><strong>{a.value===null?"자료 없음":a.value}</strong></li>)}</ul>
         <p className="hm-helper">{profile.note}</p>
         <p className="hm-helper">최근 7일 측정된 활동 {Math.round(profile.recent_active_ms/60000)}분 · 정자세 승급 {profile.promotions}회</p>
       </>:null}
@@ -289,7 +340,7 @@ export function CycleRecordList(){
   const done=records?.filter(s=>s.status==="completed").length??0;
   return <>
     {records&&records.length>0&&<ul className="hm-stat-row"><li><strong>{records.length}</strong><span>운동한 횟수</span></li><li><strong>{done}</strong><span>5단계 완료</span></li><li><strong>{total}</strong><span>누적 반복</span></li></ul>}
-    <Panel title="운동 기록">
+    <Panel>
       {error?<ErrorNote message={error}/>
       :records===null?<p role="status" className="hm-helper">기록을 불러오고 있어요.</p>
       :records.length?<div className="hm-record-list">{records.map(s=><RecordRow key={s.id} session={s}/>)}</div>

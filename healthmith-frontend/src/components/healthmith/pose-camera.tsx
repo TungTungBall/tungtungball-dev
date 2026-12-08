@@ -21,7 +21,6 @@ export function PoseCamera({ rule, enabled, onRepetition, onPause, onTracking, r
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const callbacks = useRef({ onRepetition, onPause, onTracking, enabled, resetWhenDisabled });
   const [status, setStatus] = useState<"preparing" | "tracking" | "unavailable">("preparing");
-  const guide = "카메라를 고정하고 밝은 곳에서 운동해 주세요. 푸시업은 정면에서 상체가 화면 중앙에 오도록, 스쿼트는 머리부터 발끝까지 보이도록 맞춰 주세요.";
   useEffect(() => { callbacks.current = { onRepetition, onPause, onTracking, enabled, resetWhenDisabled }; }, [onRepetition, onPause, onTracking, enabled, resetWhenDisabled]);
   useEffect(() => {
     let disposed = false, busy = false, ready = false, framePending = false;
@@ -183,6 +182,5 @@ export function PoseCamera({ rule, enabled, onRepetition, onPause, onTracking, r
         {status === "unavailable" && (presenceOnly ? "인식 불가" : "판정 불가")}
       </p>
     </div>
-    {!presenceOnly && <p className="hm-helper">{guide}</p>}
   </section>;
 }
