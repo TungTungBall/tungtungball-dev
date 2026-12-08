@@ -108,7 +108,7 @@ begin
   acc:=acc+d; px:=xs[i]; py:=ys[i];
  end loop;
  while array_length(ox,1)<n loop ox:=ox||xs[k]; oy:=oy||ys[k]; end loop;
- ox:=ox[1:n]; oy:=oy[1:n];
+ ox:=ox[1 : n]; oy:=oy[1 : n];
  select min(v),max(v) into minx,maxx from unnest(ox) v; select min(v),max(v) into miny,maxy from unnest(oy) v;
  sc:=greatest(maxx-minx,maxy-miny); if sc=0 then sc:=1; end if;
  for i in 1..n loop ox[i]:=(ox[i]-minx)/sc; oy[i]:=(oy[i]-miny)/sc; mx:=mx+ox[i]; my:=my+oy[i]; end loop;
